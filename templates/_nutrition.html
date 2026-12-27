@@ -1,0 +1,216 @@
+<section class="page atlas active" id="page-jour" aria-label="Jour">
+  <div class="dayhead">
+    <button class="ibtn" id="dPrev" aria-label="Jour précédent"><svg><use href="#i-left"/></svg></button>
+    <div class="grow"><h1 id="dTitle">Aujourd'hui</h1><div class="soft small" id="dDate"></div></div>
+    <button class="ibtn" id="dNext" aria-label="Jour suivant"><svg><use href="#i-right"/></svg></button>
+  </div>
+
+  <div id="weekBanner" class="banner hide" role="status"><b>C'est le jour des courses 🛒</b><span class="soft small" id="weekBannerTxt">Compose ta semaine et reçois ta liste de courses par mail.</span><div class="row" style="margin-top:10px"><button class="btn main sm" id="weekBannerGo">Composer et envoyer</button><button class="btn sm" id="weekBannerLater">Plus tard</button></div></div>
+
+  <div class="cols">
+  <div class="card big">
+    <div class="ringbox"><svg id="ring" viewBox="0 0 240 240" role="img" aria-label="Anneau du jour"></svg>
+      <div class="ringc"><div class="num" id="rNum">0</div><div class="lbl" id="rLbl">kcal restantes</div><button id="rPas" aria-label="Voir mes pas"><span class="live"></span><span id="rPasTxt">0 pas</span></button></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="soft small" id="noProfil" style="text-align:center" hidden>Remplis ton profil (onglet Profil) pour calculer ton objectif du jour.</p>
+    <div class="trio"><div><div class="num" id="tObj">–</div><span>objectif</span></div><div><div class="num" id="tEat">0</div><span>mangé</span></div><div><div class="num" id="tBurn">–</div><span>dépensé</span></div></div>
+    <div id="macros"></div>
+    <button class="btn main wide" id="addMealBig" style="margin-top:10px"><svg><use href="#i-plus"/></svg>Ajouter un repas</button>
+  </div>
+
+  <div class="card" id="cardEat">
+    <h2><svg><use href="#i-pen"/></svg>Qu'as-tu mangé ?</h2>
+    <textarea id="mealTxt" placeholder="Ex. : bol de riz basmati, poulet curry, salade verte, un yaourt grec nature" aria-label="Description du repas"></textarea>
+    <div class="thumb hide" id="thumb"><img id="thumbImg" alt="Photo du repas"><button class="btn sm" id="rmPhoto">Retirer la photo</button></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm hide" id="bPhoto"><svg><use href="#i-cam"/></svg>Photo</button>
+      <button class="btn sm hide" id="bLabel"><svg><use href="#i-tag"/></svg>Étiquette</button>
+      <button class="btn sm hide" id="bDict"><svg><use href="#i-mic"/></svg>Dicter</button>
+    </div>
+    <p class="soft small" id="dictNote">Pour dicter, touche le micro du clavier de ton téléphone.</p>
+    <button class="btn main wide" id="bEstim" style="margin-top:6px">Estimer les calories</button>
+    <div class="err" id="eatErr"></div>
+    <details id="manDet"><summary>Je connais déjà les calories</summary>
+      <div class="grid2">
+        <div><label class="f" for="mnK">kcal</label><input type="number" inputmode="numeric" id="mnK" min="0" max="10000"></div>
+        <div><label class="f" for="mnP">Protéines (g)</label><input type="number" inputmode="numeric" id="mnP" min="0" max="1000"></div>
+        <div><label class="f" for="mnG">Glucides (g)</label><input type="number" inputmode="numeric" id="mnG" min="0" max="2000"></div>
+        <div><label class="f" for="mnL">Lipides (g)</label><input type="number" inputmode="numeric" id="mnL" min="0" max="1000"></div>
+      </div>
+      <button class="btn wide" id="mnAdd" style="margin-top:12px">Ajouter sans estimation</button>
+    </details>
+    <div id="estBox" class="est hide"></div>
+    <div id="recentBox" class="hide" style="margin-top:12px"><div class="soft small">Repas récents</div><div class="recent" id="recent"></div></div>
+  </div>
+
+  <div class="card" id="cardIdeas">
+    <h2><svg><use href="#i-idea"/></svg>Idées de repas</h2>
+    <div class="row"><label class="soft small" for="ideaMoment">Pour le</label><select id="ideaMoment" style="flex:1"></select></div>
+    <div class="row" style="margin-top:10px"><button class="btn main" id="bIdeas" style="flex:1">Trouver des idées</button><button class="chip" id="bExclIdeas">Je ne mange pas · <span class="exclN">0</span></button></div>
+    <div class="err" id="ideaErr"></div>
+    <div id="ideas"></div>
+  </div>
+
+  <div class="card" id="cardAct">
+    <h2><svg><use href="#i-trend"/></svg>Activité</h2>
+    <label class="f" for="pasIn">Pas</label>
+    <input type="number" inputmode="numeric" id="pasIn" placeholder="Rempli par ton téléphone, ou à la main" min="0">
+    <label class="f">Séance</label>
+    <div class="seg" id="sportSeg" role="group" aria-label="Séance"><button data-v="aucun">Repos</button><button data-v="muscu">Muscu</button><button data-v="pilates">Reformer</button><button data-v="cardio">Cardio</button></div>
+    <div id="sportOpts" class="hide">
+      <label class="f" for="dureeIn">Durée (min)</label><input type="number" inputmode="numeric" id="dureeIn" min="5" max="300">
+      <label class="f">Intensité</label>
+      <div class="seg" id="intSeg" role="group" aria-label="Intensité"><button data-v="leger">Légère</button><button data-v="modere">Modérée</button><button data-v="intense">Intense</button></div>
+    </div>
+    <div class="done-list" id="doneList"></div>
+    <p class="soft small" id="depTxt"></p>
+    <button class="btn wide" id="goWorkout"><svg><use href="#i-dumb"/></svg>Démarrer une séance</button>
+  </div>
+
+  <div class="card">
+    <h2><svg><use href="#i-bowl"/></svg>Mes repas</h2>
+    <div id="mealList"></div>
+  </div>
+
+  <div class="card bilan">
+    <h2><svg><use href="#i-day"/></svg>Bilan du soir</h2>
+    <button class="btn main wide" id="bBilan">Faire mon bilan</button>
+    <div class="err" id="bilanErr"></div>
+    <div id="bilanBox"></div>
+  </div>
+</div>
+</section>
+
+<section class="page atlas" id="page-repas" aria-label="Repas">
+  <h1 style="font-size:22px">Repas & courses</h1>
+
+  <div class="cols" style="margin-top:14px">
+  <div class="card big" id="cardWeek">
+    <h2><svg><use href="#i-cart"/></svg>Ma semaine de courses</h2>
+    <div class="wset">
+      <div><label class="f" for="wBudget">Budget courses (€/semaine)</label><input type="number" inputmode="decimal" id="wBudget" min="0" placeholder="Ex. 80"></div>
+      <div><label class="f">Personnes</label><div class="stepper"><button class="ibtn" id="wPmin" aria-label="Une personne de moins">−</button><span class="num" id="wPers">1</span><button class="ibtn" id="wPplus" aria-label="Une personne de plus">+</button></div></div>
+      <div class="full"><label class="f">Repas cuisinés par semaine</label><div class="stepper"><button class="ibtn" id="wRmin" aria-label="Un repas de moins">−</button><span class="num" id="wRepas">0</span><button class="ibtn" id="wRplus" aria-label="Un repas de plus">+</button><span class="soft small" id="wRepasNote">ajuste la grille ci-dessous</span></div></div>
+      <div class="full"><label class="f">Calories par personne</label><div class="seg" id="wKcalSeg" role="group" aria-label="Calories"><button data-v="profil">Mon objectif du jour</button><button data-v="fixe">Je choisis</button></div></div>
+      <div class="full hide" id="wKcalBox"><label class="f" for="wKcal">Calories par jour et par personne</label><input type="number" inputmode="numeric" id="wKcal" min="1000" max="5000" step="50" placeholder="2000"></div>
+      <div class="full"><label class="f">La semaine commence</label><div class="seg" id="wStartSeg" role="group" aria-label="Début"><button data-v="auj">Aujourd'hui</button><button data-v="lundi">Lundi prochain</button></div></div>
+    </div>
+    <details style="margin-top:12px" id="mailDet"><summary><svg class="ico"><use href="#i-mail"/></svg>Recevoir la liste par mail</summary>
+      <label class="f" for="wEmail">Ton adresse e-mail</label><input type="email" id="wEmail" placeholder="toi@exemple.fr" autocomplete="email">
+      <label class="f" for="wJour">Jour des courses</label><select id="wJour"></select>
+      <label class="toggle"><input type="checkbox" id="wAuto"><span>Chaque semaine, ce jour-là, composer la semaine et m'envoyer la liste</span></label>
+      <p class="soft small" id="wMailStatus"></p>
+    </details>
+    <div class="err" id="weekErr"></div>
+  </div>
+
+  <div class="card">
+    <h2><svg><use href="#i-cal"/></svg>Mes repas de la semaine</h2>
+    <p class="soft small" style="margin-top:-6px">Touche une case : Menu → Travail → —. Touche un moment pour le retirer toute la semaine.</p>
+    <div class="wgrid" id="wgrid"></div>
+  </div>
+
+  <div class="card big">
+    <h2><svg><use href="#i-bowl"/></svg>Menus de la semaine</h2>
+    <button class="btn main wide" id="bCompose">Composer ma semaine</button>
+    <div class="err" id="menuErr"></div>
+    <div id="menuBox"></div>
+  </div>
+
+  <div class="card" id="cardCourses">
+    <details id="coursesDet" open><summary><svg class="ico"><use href="#i-cart"/></svg>Liste de courses <span class="soft small" id="cCount" style="margin-left:6px"></span></summary>
+      <div class="bar"><i id="cProg" style="background:var(--pist);width:0"></i></div>
+      <div id="budgetBox" style="margin-top:12px"></div>
+      <div id="coursesBox"></div>
+      <div class="row" style="margin-top:12px"><button class="btn sm" id="cCopy">Copier ce qu'il reste à acheter</button><button class="btn sm" id="cUncheck">Tout décocher</button></div>
+      <button class="btn main wide" id="cMail" style="margin-top:10px"><svg><use href="#i-mail"/></svg>M'envoyer la liste par mail</button>
+      <div class="err" id="mailErr"></div>
+    </details>
+  </div>
+</div>
+</section>
+
+<section class="page atlas" id="page-suivi" aria-label="Suivi">
+  <div class="row" style="justify-content:space-between"><h1 style="font-size:22px">Suivi</h1><div class="seg" id="perSeg" style="width:150px" role="group" aria-label="Période"><button data-v="7">7 j</button><button data-v="30">30 j</button></div></div>
+  <div class="kpis" style="margin-top:14px"><div class="kpi"><div class="num" id="kAvg">–</div><span>kcal/jour en moyenne</span></div><div class="kpi"><div class="num" id="kIn">–</div><span>jours dans l'objectif</span></div><div class="kpi"><div class="num" id="kProt">–</div><span>protéines/jour</span></div></div>
+  <div class="cols" style="margin-top:14px">
+  <div class="card"><h2>Calories et objectif</h2><div id="chKcal"></div></div>
+  <div class="card" id="cardPas"><h2>Pas et activité</h2>
+    <div class="kpis"><div class="kpi"><div class="num" id="pAvg">–</div><span>pas/jour</span></div><div class="kpi"><div class="num" id="pRec">–</div><span id="pRecDay">record</span></div><div class="kpi"><div class="num" id="pSes">0</div><span>séances</span></div></div>
+    <div id="chPas" style="margin-top:12px"></div>
+    <details><summary>Détail jour par jour</summary><div id="pasDetail" class="small"></div></details>
+  </div>
+  <div class="card hide" id="cardSante"><h2><svg><use href="#i-heart"/></svg>Santé</h2><div class="kpis"><div class="kpi"><div class="num" id="hFc">–</div><span>FC au repos</span></div><div class="kpi"><div class="num" id="hSom">–</div><span>sommeil / nuit</span></div><div class="kpi"><div class="num" id="hAct">–</div><span>kcal actives/jour</span></div></div></div>
+  <div class="card"><h2>Poids</h2>
+    <label class="f" for="poidsIn">Pesée du jour (kg)</label>
+    <div class="row"><input type="number" inputmode="decimal" step="0.1" min="30" max="250" id="poidsIn" style="flex:1"><button class="btn main" id="bPoids">Enregistrer</button></div>
+    <div class="err" id="poidsErr"></div>
+    <div id="chPoids" style="margin-top:12px"></div>
+    <p class="soft small" id="poidsNote"></p>
+  </div>
+  <div class="card bilan"><h2>Bilan de la semaine</h2>
+    <button class="btn main wide" id="bHebdo">Faire le bilan de la semaine</button>
+    <div class="err" id="hebdoErr"></div><div id="hebdoBox"></div>
+  </div>
+  <div class="card"><h2>Planning sport</h2>
+    <label class="f" for="planProg">Reprendre les jours d'un programme</label>
+    <div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><select id="planProg" style="flex:1;min-width:0"></select><button class="btn sm" id="planProgGo">Appliquer</button></div>
+    <div id="planBox"></div><p class="soft small" id="planNote"></p></div>
+</div>
+</section>
+
+<section class="page atlas" id="page-profil" aria-label="Profil">
+  <h1 style="font-size:22px">Profil et santé</h1>
+  <div class="cols" style="margin-top:14px">
+  <div class="card">
+    <label class="f">Sexe</label>
+    <div class="seg" id="sexSeg" role="group" aria-label="Sexe"><button data-v="f">Femme</button><button data-v="h">Homme</button></div>
+    <div class="grid2">
+      <div><label class="f" for="pAge">Âge</label><input type="number" inputmode="numeric" id="pAge" min="14" max="100"></div>
+      <div><label class="f" for="pTaille">Taille (cm)</label><input type="number" inputmode="numeric" id="pTaille" min="120" max="230"></div>
+    </div>
+    <label class="f" for="pPoids">Poids (kg)</label><input type="number" inputmode="decimal" step="0.1" id="pPoids" min="30" max="250">
+    <label class="f" for="pObj">Objectif</label>
+    <select id="pObj"><option value="-500">Perdre du poids ≈ −0,5 kg/sem.</option><option value="-300">Perdre en douceur ≈ −0,3 kg/sem.</option><option value="0">Maintenir</option><option value="300">Prendre du muscle ≈ +0,3 kg/sem.</option></select>
+    <label class="f" for="pPrefs">Préférences alimentaires</label>
+    <textarea id="pPrefs" maxlength="300" placeholder="Ex. : j'adore les épices, peu de lactose, plats rapides le midi…"></textarea>
+    <button class="btn main wide" id="bProfil" style="margin-top:12px">Enregistrer le profil</button>
+    <div class="err" id="profilErr"></div>
+  </div>
+  <div class="card"><h2>Mes goûts</h2><p class="soft small" id="goutsTxt"></p><button class="btn sm" id="bExclProfil">Ce que je ne mange pas</button></div>
+  <div class="card" id="cardReperes"><h2><svg><use href="#i-heart"/></svg>Mes repères</h2><div id="reperes"></div></div>
+  <div class="card" id="cardConnect"><h2><svg><use href="#i-heart"/></svg>Connecter mon téléphone</h2>
+    <p class="soft small" id="hStatus"></p>
+    <label class="f" for="hUrl">Adresse d'envoi</label>
+    <div class="copyl"><input type="text" id="hUrl" readonly><button class="btn sm" id="hUrlCopy">Copier</button></div>
+    <label class="f" for="hTok">Jeton secret</label>
+    <div class="copyl"><input type="password" id="hTok" readonly autocomplete="off"><button class="btn sm" id="hTokCopy">Copier</button></div>
+    <details><summary>iPhone et Apple Watch, avec Raccourcis</summary><ol class="steps small">
+      <li>Crée un raccourci avec « Rechercher des échantillons de santé » : type Pas, date de début aujourd'hui.</li>
+      <li>Ajoute « Calculer des statistiques » : Somme.</li>
+      <li>Ajoute « Obtenir le contenu de l'URL » avec l'adresse ci-dessus, méthode POST, corps JSON : un champ <b>pas</b> contenant la statistique.</li>
+      <li>Dans En-têtes, ajoute <b>Authorization</b> avec la valeur <b>Bearer</b>, un espace, puis ton jeton.</li>
+      <li>Dans l'onglet Automatisation, lance-le chaque soir. L'iPhone doit être déverrouillé pour lire Santé.</li></ol></details>
+    <details><summary>Android, avec une app d'automatisation</summary>
+      <p class="small soft">Toute app capable de lire Health Connect et d'envoyer du JSON convient. Champs acceptés, tous facultatifs :</p>
+      <div class="code">POST, en-tête Authorization: Bearer JETON
+{"date": "2026-01-31", "pas": 8432,
+ "poids": 71.2, "kcal_actives": 430,
+ "fc_repos": 58, "sommeil_h": 7.4}</div></details>
+    <details><summary>Importer tout l'historique Apple Santé</summary>
+      <p class="small soft">Dans l'app Santé : ta photo de profil, puis « Exporter toutes les données de santé ». Choisis ici le fichier export.zip. Les 400 derniers jours sont repris.</p>
+      <button class="btn wide" id="hImport">Choisir export.zip</button></details>
+    <button class="btn sm" id="hRenew" style="margin-top:8px">Changer de jeton</button>
+    <div class="err" id="hErr"></div>
+  </div>
+  <div class="card"><details><summary>Comment ton objectif est calculé</summary>
+    <p class="small soft">Ton métabolisme de base est estimé avec la formule de Mifflin-St Jeor (poids, taille, âge, sexe). On le multiplie par 1,2 pour la vie quotidienne, puis on ajoute tes pas au-delà de 2 000 (0,00055 kcal par pas et par kg) et ta séance de sport (MET de l'activité selon l'intensité, multiplié par ton poids et la durée). Les séances enregistrées dans FitTracker ou reçues de ton téléphone remplacent la séance prévue. En cardio, on garde le plus élevé des pas ou de la séance pour ne pas compter deux fois une course. Pour les jours passés, si ta montre a transmis tes calories actives, on utilise cette mesure.</p>
+    <p class="small soft">À cette dépense, on ajoute l'écart lié à ton objectif : −500 kcal pour perdre, −300 en douceur, 0 pour maintenir, +300 pour prendre du muscle. L'objectif ne descend jamais sous 1 200 kcal (femme) ou 1 500 kcal (homme), ni sous 115 % de ton métabolisme de base. Protéines : 1,8 g/kg (1,6 pour maintenir), lipides : 30 % des calories, glucides : le reste.</p>
+    <p class="small soft">Les calories des repas sont des ordres de grandeur estimés par l'IA. Pour un objectif précis, demande l'avis d'un·e diététicien·ne.</p>
+  </details></div>
+  <div class="card"><h2>Mes données</h2><p class="soft small" id="syncStatus"></p>
+    <div class="row"><a class="btn sm" href="/api/nutrition/backup" download>Sauvegarder</a><button class="btn sm" id="bRestore">Restaurer</button><button class="btn sm" onclick="exportExcel()">Exporter en Excel</button></div>
+    <div class="err" id="dataErr"></div></div>
+  </div>
+</section>

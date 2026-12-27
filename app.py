@@ -2,8 +2,10 @@
 FitTracker — Flask backend
 Stockage : JSON files (data/)
 Charts    : Plotly (JSON renvoyé au front, rendu via plotly.js CDN)
+Nutrition, IA, e-mail, santé : nutrition.py — calculs d'entraînement : training.py
 """
 
+import hmac
 import json
 import os
 import uuid
@@ -11,11 +13,18 @@ from datetime import datetime, date
 from pathlib import Path
 from collections import defaultdict
 
-from flask import Flask, jsonify, request, send_from_directory, abort
+from dotenv import load_dotenv
+from flask import Flask, Response, jsonify, request, send_from_directory, abort
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
+
+load_dotenv(Path(__file__).parent / ".env")  # avant les modules qui lisent l'environnement
+
+import nutrition
+import store
+import training
 
 # ── SETUP ─────────────────────────────────────────────────────────────────
 
@@ -24,8 +33,21 @@ _BASE = _os.path.dirname(_os.path.abspath(__file__))
 app = Flask(__name__,
             static_folder=_os.path.join(_BASE, "static"),
             template_folder=_os.path.join(_BASE, "templates"))
-DATA_DIR = Path(__file__).parent / "data"
-DATA_DIR.mkdir(exist_ok=True)
+DATA_DIR = store.DATA_DIR
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+app.register_blueprint(nutrition.bp)
+
+
+@app.before_request
+def require_password():
+    """Mot de passe facultatif (APP_PASSWORD). L'envoi santé du téléphone a son propre jeton."""
+    pw = os.environ.get("APP_PASSWORD")
+    if not pw or request.path == "/api/health/sync":
+        return None
+    a = request.authorization
+    if a and a.type == "basic" and hmac.compare_digest((a.password or "").encode(), pw.encode()):
+        return None
+    return Response("Mot de passe requis.", 401, {"WWW-Authenticate": 'Basic realm="FitTracker", charset="UTF-8"'})
 
 EXERCISES_FILE = DATA_DIR / "exercises.json"
 PROGRAMS_FILE  = DATA_DIR / "programs.json"
@@ -35,19 +57,19 @@ EXCEL_FILE     = DATA_DIR / "fittracker_export.xlsx"
 # ── PLOTLY DARK THEME ──────────────────────────────────────────────────────
 
 LAYOUT_BASE = dict(
-    paper_bgcolor="#111118",
-    plot_bgcolor="#111118",
-    font=dict(family="Inter, sans-serif", color="#8888aa", size=12),
+    paper_bgcolor="#120f2e",
+    plot_bgcolor="#120f2e",
+    font=dict(family="Manrope, sans-serif", color="#9aa0c7", size=12),
     margin=dict(t=50, b=40, l=50, r=30),
     hovermode="x unified",
-    hoverlabel=dict(bgcolor="#1e1e2a", font_color="#f0f0f8", bordercolor="#2a2a38"),
-    legend=dict(bgcolor="#16161f", bordercolor="#2a2a38", borderwidth=1,
+    hoverlabel=dict(bgcolor="#1d1a40", font_color="#eef0ff", bordercolor="#2a2750"),
+    legend=dict(bgcolor="#181538", bordercolor="#2a2750", borderwidth=1,
                 font=dict(color="#c0c0d0", size=11)),
-    colorway=["#e94560","#00d4ff","#ffd740","#00e676","#c792ea","#ff6b6b","#82aaff"],
+    colorway=["#ff4f7b","#4fd8ff","#ffb86b","#5cf2c4","#c792ea","#ff6b6b","#82aaff"],
 )
 
-AXIS_STYLE = dict(gridcolor="#2a2a38", linecolor="#2a2a38",
-                  tickfont=dict(color="#8888aa"), zerolinecolor="#2a2a38")
+AXIS_STYLE = dict(gridcolor="#2a2750", linecolor="#2a2750",
+                  tickfont=dict(color="#9aa0c7"), zerolinecolor="#2a2750")
 
 def apply_theme(fig):
     fig.update_layout(**LAYOUT_BASE)
@@ -592,6 +614,29 @@ def _enrich_logs(logs):
             s["category"]      = ex.get("category", "")
     return logs
 
+def training_by_day():
+    names = {s["id"]: s["name"] for p in read_json(PROGRAMS_FILE, []) for s in p["sessions"]}
+    return training.by_day(read_json(LOGS_FILE, []), names)
+
+app.training_by_day = training_by_day
+
+
+@app.route("/api/suggestions/<sid>")
+def suggestions(sid):
+    """Charge conseillée pour chaque exercice d'une séance."""
+    session = next((s for p in read_json(PROGRAMS_FILE, []) for s in p["sessions"] if s["id"] == sid), None)
+    if not session: abort(404)
+    ex_map = {e["id"]: e for e in read_json(EXERCISES_FILE, [])}
+    logs, profil = read_json(LOGS_FILE, []), store.load()["profil"]
+    out = {}
+    for se in session["exercises"]:
+        ex = ex_map.get(se["exercise_id"])
+        sug = ex and training.suggest(ex, se.get("target_reps"), logs, profil)
+        if sug:
+            out[ex["id"]] = sug
+    return jsonify(out)
+
+
 @app.route("/api/logs", methods=["GET"])
 def get_logs():
     logs = read_json(LOGS_FILE, [])
@@ -606,6 +651,9 @@ def create_log():
     log = {"id": new_id(), "session_id": d.get("session_id"), "program_id": d.get("program_id"),
            "log_date": d.get("log_date", str(date.today())), "notes": d.get("notes",""),
            "created_at": datetime.now().isoformat(), "sets": d.get("sets",[])}
+    minutes = d.get("duration_min")
+    if isinstance(minutes, (int, float)) and 1 <= minutes <= 600:
+        log["duration_min"] = round(minutes)
     logs.append(log)
     write_json(LOGS_FILE, logs)
     _export_to_excel()
@@ -653,6 +701,16 @@ def get_prs():
                 prs[ex_id] = {"exercise_id": ex_id, "exercise_name": ex.get("name","?"),
                               "category": ex.get("category",""), "muscle_group": ex.get("muscle_group",""),
                               "max_weight": w, "reps_at_max": s.get("reps"), "last_performed": l["log_date"][:10]}
+    # 1RM estimé : meilleur calcul sur toutes les séries, pas seulement la plus lourde
+    best = {}
+    for l in logs:
+        for s in l.get("sets",[]):
+            m = training.e1rm(s.get("weight"), s.get("reps"))
+            if m: best[s.get("exercise_id")] = max(m, best.get(s.get("exercise_id"), 0))
+    kg = (store.load()["profil"] or {}).get("poids")
+    for ex_id, pr in prs.items():
+        pr["e1rm"] = best.get(ex_id)
+        pr["ratio"] = round(best[ex_id] / kg, 2) if kg and ex_id in best else None
     return jsonify(sorted(prs.values(), key=lambda x: x["exercise_name"]))
 
 
@@ -675,25 +733,25 @@ def chart_weekly_volume():
     fig = make_subplots(specs=[[{"secondary_y": True}]])
     fig.add_trace(go.Bar(
         x=labels, y=[round(week_vol[w]) for w in weeks], name="Volume (kg)",
-        marker=dict(color="#e94560", opacity=0.85, line=dict(width=0)),
+        marker=dict(color="#ff4f7b", opacity=0.85, line=dict(width=0)),
         hovertemplate="<b>%{x}</b><br>Volume : <b>%{y} kg</b><extra></extra>",
     ), secondary_y=False)
     fig.add_trace(go.Scatter(
         x=labels, y=[week_sess[w] for w in weeks], name="Séances",
         mode="lines+markers",
-        line=dict(color="#00d4ff", width=2.5, dash="solid"),
-        marker=dict(color="#00d4ff", size=7, line=dict(color="#111118", width=1.5)),
+        line=dict(color="#4fd8ff", width=2.5, dash="solid"),
+        marker=dict(color="#4fd8ff", size=7, line=dict(color="#120f2e", width=1.5)),
         hovertemplate="<b>%{x}</b><br>Séances : <b>%{y}</b><extra></extra>",
     ), secondary_y=True)
 
     fig.update_layout(
-        title=dict(text="Volume & Séances Hebdomadaires", font=dict(color="#f0f0f8", size=14)),
+        title=dict(text="Volume & Séances Hebdomadaires", font=dict(color="#eef0ff", size=14)),
         barmode="overlay",
         **{k: v for k, v in LAYOUT_BASE.items() if k not in ("colorway",)},
     )
     fig.update_yaxes(title_text="Volume (kg)", secondary_y=False, **AXIS_STYLE)
     fig.update_yaxes(title_text="Séances", secondary_y=True,
-                     tickfont=dict(color="#00d4ff"), gridcolor="#1e1e2a", linecolor="#2a2a38")
+                     tickfont=dict(color="#4fd8ff"), gridcolor="#1d1a40", linecolor="#2a2750")
     fig.update_xaxes(**AXIS_STYLE)
     return jsonify(json.loads(fig.to_json()))
 
@@ -720,13 +778,13 @@ def chart_muscle_dist():
         textinfo="label+percent",
         textfont=dict(size=11, color="#d0d0e8"),
         marker=dict(
-            colors=["#e94560","#00d4ff","#ffd740","#00e676","#c792ea","#ff6b6b","#82aaff","#ffab40"],
-            line=dict(color="#111118", width=2),
+            colors=["#ff4f7b","#4fd8ff","#ffb86b","#5cf2c4","#c792ea","#ff6b6b","#82aaff","#ffab40"],
+            line=dict(color="#120f2e", width=2),
         ),
         hovertemplate="<b>%{label}</b><br>%{value} kg<br>%{percent}<extra></extra>",
     ))
     fig.update_layout(
-        title=dict(text="Répartition du Volume par Muscle", font=dict(color="#f0f0f8", size=14)),
+        title=dict(text="Répartition du Volume par Muscle", font=dict(color="#eef0ff", size=14)),
         **LAYOUT_BASE,
     )
     return jsonify(json.loads(fig.to_json()))
@@ -760,15 +818,15 @@ def chart_exercise_progress(ex_id):
                         vertical_spacing=0.14, row_heights=[0.6, 0.4])
 
     y_top = [date_data[d]["max_weight"] for d in dates] if not is_cali else [date_data[d]["max_reps"] for d in dates]
-    c = "#e94560" if not is_cali else "#00e676"
-    rgb = {"#e94560": "233,69,96", "#00e676": "0,230,118"}[c]
+    c = "#ff4f7b" if not is_cali else "#5cf2c4"
+    rgb = {"#ff4f7b": "255,79,123", "#5cf2c4": "92,242,196"}[c]
 
     fig.add_trace(go.Scatter(
         x=dates, y=y_top,
         mode="lines+markers",
         name="Poids Max" if not is_cali else "Reps Max",
         line=dict(color=c, width=2.5),
-        marker=dict(color=c, size=7, line=dict(color="#111118", width=1.5)),
+        marker=dict(color=c, size=7, line=dict(color="#120f2e", width=1.5)),
         fill="tozeroy", fillcolor=f"rgba({rgb},0.1)",
         hovertemplate="%{x}<br><b>%{y:.1f}" + (" kg" if not is_cali else " reps") + "</b><extra></extra>",
     ), row=1, col=1)
@@ -776,12 +834,12 @@ def chart_exercise_progress(ex_id):
     fig.add_trace(go.Bar(
         x=dates, y=[round(date_data[d]["volume"]) for d in dates],
         name="Volume",
-        marker=dict(color="#00d4ff", opacity=0.75, line=dict(width=0)),
+        marker=dict(color="#4fd8ff", opacity=0.75, line=dict(width=0)),
         hovertemplate="%{x}<br>Volume : <b>%{y} kg</b><extra></extra>",
     ), row=2, col=1)
 
     fig.update_layout(
-        title=dict(text=f"Progression — {ex.get('name','')}", font=dict(color="#f0f0f8", size=14)),
+        title=dict(text=f"Progression — {ex.get('name','')}", font=dict(color="#eef0ff", size=14)),
         showlegend=True, **LAYOUT_BASE,
     )
     for ax in ["xaxis","xaxis2","yaxis","yaxis2"]:
@@ -812,13 +870,13 @@ def chart_heatmap():
 
     fig = go.Figure(go.Heatmap(
         z=z, x=xlabels, y=muscles,
-        colorscale=[[0,"#0a0a18"],[0.15,"#1a1a3e"],[0.5,"#e94560"],[1,"#ffd740"]],
+        colorscale=[[0,"#0a0a18"],[0.15,"#1a1a3e"],[0.5,"#ff4f7b"],[1,"#ffb86b"]],
         hovertemplate="Sem. %{x} — %{y}<br><b>%{z} kg</b><extra></extra>",
-        colorbar=dict(tickfont=dict(color="#8888aa", size=10),
-                      title=dict(text="kg", font=dict(color="#8888aa"))),
+        colorbar=dict(tickfont=dict(color="#9aa0c7", size=10),
+                      title=dict(text="kg", font=dict(color="#9aa0c7"))),
     ))
     fig.update_layout(
-        title=dict(text="Heatmap Volume — Muscle × Semaine", font=dict(color="#f0f0f8", size=14)),
+        title=dict(text="Heatmap Volume — Muscle × Semaine", font=dict(color="#eef0ff", size=14)),
         **LAYOUT_BASE,
     )
     return jsonify(json.loads(fig.to_json()))
@@ -840,7 +898,7 @@ def chart_pr_bars():
     if not prs: return jsonify({})
 
     items = sorted(prs.values(), key=lambda x: x["weight"], reverse=True)[:15]
-    MCOL = {"Pectoraux":"#e94560","Dos":"#00d4ff","Jambes":"#00e676","Épaules":"#ffd740",
+    MCOL = {"Pectoraux":"#ff4f7b","Dos":"#4fd8ff","Jambes":"#5cf2c4","Épaules":"#ffb86b",
              "Biceps":"#c792ea","Triceps":"#ff6b6b","Fessiers":"#82aaff","Mollets":"#ffab40",
              "Abdominaux":"#80cbc4","Full Body":"#ff80ab"}
 
@@ -848,7 +906,7 @@ def chart_pr_bars():
         y=[i["name"] for i in items],
         x=[i["weight"] for i in items],
         orientation="h",
-        marker=dict(color=[MCOL.get(i["muscle"],"#8888aa") for i in items], line=dict(width=0),
+        marker=dict(color=[MCOL.get(i["muscle"],"#9aa0c7") for i in items], line=dict(width=0),
                     opacity=0.9),
         text=[f"  {i['weight']} kg" for i in items],
         textposition="outside", textfont=dict(color="#c0c0d0", size=11),
@@ -856,7 +914,7 @@ def chart_pr_bars():
         hovertemplate="%{customdata}<extra></extra>",
     ))
     fig.update_layout(
-        title=dict(text="Top 15 Records Personnels", font=dict(color="#f0f0f8", size=14)),
+        title=dict(text="Top 15 Records Personnels", font=dict(color="#eef0ff", size=14)),
         height=max(360, len(items) * 30 + 90),
         xaxis_title="Poids Max (kg)",
         **LAYOUT_BASE,
@@ -963,6 +1021,22 @@ def _export_to_excel():
     for col,w in zip("ABCD",[14,10,16,10]):
         ws3.column_dimensions[col].width = w
 
+    # ─ Sheet 4 Nutrition & santé ─
+    ws4 = wb.create_sheet("🍽️ Nutrition"); ws4.sheet_view.showGridLines = False
+    ws4['A1'] = "🍽️  NUTRITION & SANTÉ"; ws4['A1'].font = Font(name="Calibri",bold=True,color="FFFFFF",size=14)
+    ws4['A1'].fill = TEAL; ws4['A1'].alignment = ctr; ws4.merge_cells("A1:G1"); ws4.row_dimensions[1].height = 30
+    for i,h in enumerate(["Date","Calories","Protéines (g)","Glucides (g)","Lipides (g)","Pas","Poids (kg)"],1):
+        cell_style(ws4,2,i,BG,Font(name="Calibri",bold=True,color="00d4ff",size=11)).value = h
+    nut = store.load()
+    for i,k in enumerate(sorted({*nut["jours"],*nut["poids"],*nut["sante"]},reverse=True),3):
+        j = nut["jours"].get(k,{}); meals = j.get("repas") or []
+        steps = j.get("pas") or nut["sante"].get(k,{}).get("pas")
+        tot = [round(sum(m.get(f) or 0 for m in meals)) if meals else "" for f in ("kcal","proteines","glucides","lipides")]
+        for n,val in enumerate([k,*tot,steps or "",nut["poids"].get(k,{}).get("kg","")],1):
+            cell_style(ws4,i,n,BG3 if i%2==0 else BG2,Font(name="Calibri",color="e0e0f0",size=10)).value = val
+    for col in "ABCDEFG":
+        ws4.column_dimensions[col].width = 15
+
     wb.save(EXCEL_FILE)
 
 
@@ -976,5 +1050,10 @@ def export_excel():
 
 if __name__ == "__main__":
     init_data()
-    print("\n✅  FitTracker démarré → http://localhost:5000\n")
-    app.run(debug=True, port=5000, use_reloader=False)
+    print(f"\n✅  FitTracker démarré → http://localhost:{os.environ.get('PORT') or 5000}\n")
+    host, port = os.environ.get("HOST") or "127.0.0.1", int(os.environ.get("PORT") or 5000)
+    if host not in ("127.0.0.1", "localhost") and not os.environ.get("APP_PASSWORD"):
+        print("⚠️  Accessible depuis le réseau sans mot de passe : définis APP_PASSWORD dans .env\n")
+    # Le débogueur Flask permet d'exécuter du code : jamais actif hors de cette machine.
+    debug = os.environ.get("FLASK_DEBUG") == "1" and host in ("127.0.0.1", "localhost")
+    app.run(host=host, port=port, debug=debug, use_reloader=False)

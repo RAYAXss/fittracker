@@ -1,0 +1,60 @@
+# FitTracker
+
+Une seule application pour l'entraînement et l'alimentation : programmes et séances, calories et macros
+calculées selon ton corps, menus et courses selon ton budget, données de santé de ton téléphone.
+
+## Démarrer
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+python app.py
+```
+
+Ouvre ensuite http://localhost:5000 et commence par **Profil et santé** : âge, taille, poids et objectif
+alimentent tous les calculs.
+
+## Ce qui est calculé
+
+| Donnée | Méthode |
+|---|---|
+| Métabolisme de base | Mifflin-St Jeor (poids, taille, âge, sexe) |
+| Dépense du jour | base × 1,2 + pas + séances (MET × poids × durée), ou calories actives de la montre pour les jours passés |
+| Objectif et macros | dépense ± ton objectif, avec un plancher de sécurité |
+| Charge conseillée | tes dernières séries (double progression) ; la première fois, une part de ton poids du corps |
+| 1RM estimé | Epley, jusqu'à 12 répétitions |
+
+Une séance enregistrée s'ajoute seule à la dépense du jour. Ces valeurs sont des estimations, pas un avis médical.
+
+## Options (fichier `.env`)
+
+- **IA** (estimation d'un repas, idées, menus, liste de courses, bilans) : `ANTHROPIC_API_KEY`. L'API est
+  payante à l'usage. `FITTRACKER_MODEL=claude-haiku-5-5` réduit fortement le coût. Sans clé, tu saisis les calories à la main.
+- **Courses par e-mail** : variables `SMTP_*`. L'envoi hebdomadaire part à l'ouverture de l'app, le jour choisi.
+- **Accès depuis le téléphone** : `HOST=0.0.0.0` et `APP_PASSWORD`, puis `http://ADRESSE-IP-DU-SERVEUR:5000`
+  sur le même Wi-Fi. Hors de chez toi, place l'app derrière du HTTPS. La dictée intégrée exige aussi HTTPS
+  (ou localhost) ; sinon, utilise le micro du clavier.
+
+## Données de santé
+
+Une page web ne peut pas lire directement Apple Santé ou Health Connect : seule une app native le peut.
+C'est donc le téléphone qui envoie ses données à FitTracker. Trois possibilités, détaillées dans **Profil et santé** :
+
+1. **Envoi automatique** : Raccourcis sur iPhone, ou une app d'automatisation sur Android.
+
+   ```
+   POST /api/health/sync
+   Authorization: Bearer JETON
+   {"date": "2026-01-31", "pas": 8432, "poids": 71.2, "kcal_actives": 430, "fc_repos": 58, "sommeil_h": 7.4,
+    "seances": [{"nom": "Course", "debut": "2026-01-31 18:00", "duree": 35}]}
+   ```
+
+2. **Health Auto Export** (iOS) : même adresse et même en-tête, format JSON, données agrégées par jour.
+3. **Import** du fichier `export.zip` d'Apple Santé.
+
+## Fichiers
+
+`app.py` entraînement et graphiques · `training.py` calculs de charge · `nutrition.py` repas, IA, e-mail ·
+`health.py` formats de santé · `store.py` stockage · `static/js/atlas.js` interface nutrition
+
+Tes données personnelles restent dans `data/` et ne sont pas versionnées. Tests : `pip install pytest && pytest`.
