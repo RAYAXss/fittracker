@@ -6,41 +6,63 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#06051a">
+<meta name="color-scheme" content="dark">
 <title>FitTracker</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" crossorigin="use-credentials" href="/static/manifest.webmanifest">
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icons/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/style.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.1/plotly.min.js"></script>
+<link rel="stylesheet" href="/static/css/atlas.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.1/plotly.min.js"></script>
 </head>
 <body>
+{% include "_icons.html" %}
 <div class="app-shell">
 
   <!-- ══ SIDEBAR — desktop ════════════════════════════════════ -->
   <nav class="sidebar">
     <div class="sidebar-logo">
-      <span class="logo-icon">⚡</span>
+      <svg class="logo-icon" aria-hidden="true"><use href="#logo"/></svg>
       <span class="logo-text">FitTracker</span>
     </div>
     <ul class="nav-links">
-      <li><a href="#" class="nav-link active" data-page="dashboard"><span class="nav-icon">📊</span><span>Dashboard</span></a></li>
-      <li><a href="#" class="nav-link" data-page="workout">        <span class="nav-icon">🏋️</span><span>Séance du Jour</span></a></li>
-      <li><a href="#" class="nav-link" data-page="programs">       <span class="nav-icon">📋</span><span>Programmes</span></a></li>
-      <li><a href="#" class="nav-link" data-page="exercises">      <span class="nav-icon">💪</span><span>Exercices</span></a></li>
-      <li><a href="#" class="nav-link" data-page="history">        <span class="nav-icon">📅</span><span>Historique</span></a></li>
-      <li><a href="#" class="nav-link" data-page="records">        <span class="nav-icon">🏆</span><span>Records</span></a></li>
+      <li><a href="#" class="nav-link active" data-page="jour"><svg class="nav-icon" aria-hidden="true"><use href="#i-day"/></svg><span>Ma journée</span></a></li>
+      <li><a href="#" class="nav-link" data-page="repas"><svg class="nav-icon" aria-hidden="true"><use href="#i-bowl"/></svg><span>Repas et courses</span></a></li>
+      <li><a href="#" class="nav-link" data-page="suivi"><svg class="nav-icon" aria-hidden="true"><use href="#i-trend"/></svg><span>Suivi</span></a></li>
+      <li class="nav-group">Entraînement</li>
+      <li><a href="#" class="nav-link" data-page="workout"><svg class="nav-icon" aria-hidden="true"><use href="#i-dumb"/></svg><span>Séance du jour</span></a></li>
+      <li><a href="#" class="nav-link" data-page="dashboard"><svg class="nav-icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistiques</span></a></li>
+      <li><a href="#" class="nav-link" data-page="programs"><svg class="nav-icon" aria-hidden="true"><use href="#i-list"/></svg><span>Programmes</span></a></li>
+      <li><a href="#" class="nav-link" data-page="exercises"><svg class="nav-icon" aria-hidden="true"><use href="#i-idea"/></svg><span>Exercices</span></a></li>
+      <li><a href="#" class="nav-link" data-page="history"><svg class="nav-icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Historique</span></a></li>
+      <li><a href="#" class="nav-link" data-page="records"><svg class="nav-icon" aria-hidden="true"><use href="#i-cup"/></svg><span>Records</span></a></li>
+      <li class="nav-group">Moi</li>
+      <li><a href="#" class="nav-link" data-page="profil"><svg class="nav-icon" aria-hidden="true"><use href="#i-user"/></svg><span>Profil et santé</span></a></li>
     </ul>
     <div class="sidebar-footer">
-      <button class="btn-export" onclick="exportExcel()">⬇ Export Excel</button>
+      <button class="btn-export" onclick="exportExcel()"><svg><use href="#i-dl"/></svg>Export Excel</button>
     </div>
   </nav>
 
   <!-- ══ MAIN ═════════════════════════════════════════════════ -->
   <main class="main-content">
+    <header class="topbar">
+      <svg class="logo-icon" aria-hidden="true"><use href="#logo"/></svg><span class="logo-text">FitTracker</span>
+      <button class="topbar-btn" data-page="profil" onclick="showPage('profil')" aria-label="Profil et santé"><svg><use href="#i-user"/></svg></button>
+    </header>
+    <nav class="subnav hidden" id="subnav" aria-label="Entraînement">
+      <button data-page="workout" onclick="showPage('workout')">Séance</button><button data-page="dashboard" onclick="showPage('dashboard')">Stats</button><button data-page="programs" onclick="showPage('programs')">Programmes</button><button data-page="exercises" onclick="showPage('exercises')">Exercices</button><button data-page="records" onclick="showPage('records')">Records</button><button data-page="history" onclick="showPage('history')">Historique</button>
+    </nav>
+
+    {% include "_nutrition.html" %}
 
     <!-- ── DASHBOARD ──────────────────────────────────────── -->
-    <section class="page active" id="page-dashboard">
+    <section class="page" id="page-dashboard">
       <div class="page-header">
         <div>
-          <h1 class="page-title">DASHBOARD</h1>
+          <h1 class="page-title">STATISTIQUES</h1>
           <p class="page-sub" id="today-date"></p>
         </div>
         <button class="btn-primary" onclick="showPage('workout')">+ Nouvelle séance</button>
@@ -254,25 +276,27 @@
 </div>
 
 <!-- ══ BOTTOM NAV — mobile ══════════════════════════════════════ -->
-<nav class="bottom-nav">
+<nav class="bottom-nav" aria-label="Navigation">
   <div class="bottom-nav-inner">
-    <button class="bnav-item active" data-page="dashboard"  onclick="showPage('dashboard')"> <span class="bnav-icon">📊</span><span class="bnav-label">Stats</span></button>
-    <button class="bnav-item"        data-page="workout"    onclick="showPage('workout')">   <span class="bnav-icon">🏋️</span><span class="bnav-label">Séance</span></button>
-    <button class="bnav-item"        data-page="programs"   onclick="showPage('programs')">  <span class="bnav-icon">📋</span><span class="bnav-label">Progs</span></button>
-    <button class="bnav-item"        data-page="exercises"  onclick="showPage('exercises')"> <span class="bnav-icon">💪</span><span class="bnav-label">Exos</span></button>
-    <button class="bnav-item"        data-page="records"    onclick="showPage('records')">   <span class="bnav-icon">🏆</span><span class="bnav-label">Records</span></button>
-    <button class="bnav-item"        data-page="history"    onclick="showPage('history')">   <span class="bnav-icon">📅</span><span class="bnav-label">Historique</span></button>
+    <button class="bnav-item active" data-page="jour" onclick="showPage('jour')"><svg aria-hidden="true"><use href="#i-day"/></svg><span class="bnav-label">Jour</span></button>
+    <button class="bnav-item" data-page="repas" onclick="showPage('repas')"><svg aria-hidden="true"><use href="#i-bowl"/></svg><span class="bnav-label">Repas</span></button>
+    <button class="plus" id="navPlus" aria-label="Ajouter"><svg><use href="#i-plus"/></svg></button>
+    <button class="bnav-item" data-page="workout" onclick="showPage('workout')"><svg aria-hidden="true"><use href="#i-dumb"/></svg><span class="bnav-label">Sport</span></button>
+    <button class="bnav-item" data-page="suivi" onclick="showPage('suivi')"><svg aria-hidden="true"><use href="#i-trend"/></svg><span class="bnav-label">Suivi</span></button>
   </div>
 </nav>
 
+<!-- Feuilles nutrition -->
+{% include "_nutrition_sheets.html" %}
+
 <!-- Toast -->
-<div class="toast hidden" id="toast"></div>
+<div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Tooltip desktop -->
 <div class="ex-tooltip" id="ex-tooltip">
   <div class="tooltip-img-wrap" id="tooltip-img-wrap">
     <div class="tooltip-img-loading" id="tooltip-img-loading"><div class="spinner"></div></div>
-    <img id="tooltip-img" src="" alt="" style="display:none" onload="tooltipImgLoaded()" onerror="tooltipImgError()">
+    <img id="tooltip-img" alt="" style="display:none" onload="tooltipImgLoaded()" onerror="tooltipImgError()">
     <div class="tooltip-img-placeholder hidden" id="tooltip-img-placeholder">
       <div class="ph-icon">💪</div><span>Pas d'image disponible</span>
     </div>
@@ -290,5 +314,6 @@
 </div>
 
 <script src="/static/js/app.js"></script>
+<script src="/static/js/atlas.js"></script>
 </body>
 </html>

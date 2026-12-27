@@ -51,3 +51,7 @@ MANIFEST
 .pytest_cache/
 .coverage
 htmlcov/
+# Nutrition, santé et jeton (données personnelles)
+data/nutrition.json
+data/config.json
+data/*.tmp

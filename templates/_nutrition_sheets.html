@@ -1,0 +1,58 @@
+<div class="scrim hide" id="scrim"></div>
+
+<div class="sheet atlas hide" id="sh-add" role="dialog" aria-modal="true" aria-labelledby="shAddT"><div class="grab"></div>
+  <h2 id="shAddT">Ajouter</h2>
+  <div class="addgrid">
+    <button id="aDict"><svg><use href="#i-mic"/></svg><b>Dicter</b><span>Tu parles, j'ajoute</span></button>
+    <button id="aPhoto"><svg><use href="#i-cam"/></svg><b>Photo</b><span>Prends ton assiette</span></button>
+    <button id="aWrite"><svg><use href="#i-pen"/></svg><b>Écrire</b><span>Décris ton repas</span></button>
+    <button id="aLabel"><svg><use href="#i-tag"/></svg><b>Étiquette</b><span>Scanne un produit</span></button>
+    <button class="full" id="aWorkout"><svg><use href="#i-dumb"/></svg><b>Démarrer une séance</b></button>
+    <button class="full" id="aExcl"><svg><use href="#i-x"/></svg><b>Ce que je ne mange pas</b></button>
+    <button class="full" id="aIdea"><svg><use href="#i-idea"/></svg><b>Une idée de repas</b></button>
+  </div>
+</div>
+
+<div class="sheet atlas hide" id="sh-dict" role="dialog" aria-modal="true" aria-labelledby="shDictT"><div class="grab"></div>
+  <div class="orb" id="orb"></div>
+  <h2 id="shDictT" style="text-align:center">Dis-moi ce que tu as mangé</h2>
+  <p class="soft" id="dictPartial" style="text-align:center;min-height:22px"></p>
+  <textarea id="dictBig" aria-label="Ce que tu as mangé" placeholder="Une omelette de deux œufs et une tranche de pain complet"></textarea>
+  <p class="soft small hide" id="dictKbd">Touche le micro du clavier pour dicter, puis « Ajouter ».</p>
+  <div class="err" id="dictErr"></div>
+  <div class="row" style="margin-top:12px"><button class="btn main" id="dictAdd" style="flex:1">Ajouter</button><button class="btn" id="dictClose">Fermer</button></div>
+</div>
+
+<div class="sheet atlas hide" id="sh-edit" role="dialog" aria-modal="true" aria-labelledby="shEditT"><div class="grab"></div>
+  <h2 id="shEditT">Modifier le repas</h2>
+  <label class="f" for="edDesc">Description</label><textarea id="edDesc"></textarea>
+  <div id="edFoods"></div>
+  <div class="grid2"><div><label class="f" for="edKcal">kcal</label><input type="number" inputmode="numeric" id="edKcal" min="0"></div><div><label class="f" for="edMoment">Moment</label><select id="edMoment"></select></div></div>
+  <div class="row" style="margin-top:14px"><button class="btn main" id="edSave" style="flex:1">Enregistrer</button><button class="btn" id="edRedo">Refaire aujourd'hui</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="edDel" style="flex:1;color:var(--tom)"><svg><use href="#i-trash"/></svg>Supprimer</button><button class="btn" id="edClose" style="flex:1">Fermer</button></div>
+</div>
+
+<div class="sheet atlas hide" id="sh-recette" role="dialog" aria-modal="true" aria-labelledby="recT"><div class="grab"></div>
+  <h2 id="recT"></h2>
+  <div id="recLink"></div>
+  <p class="soft small" id="recMeta"></p>
+  <div id="recBody"></div>
+  <div class="err" id="recErr"></div>
+  <div class="grid2" style="margin-top:14px"><button class="btn main" id="recAte">Je l'ai mangé</button><button class="btn" id="recCopy">Copier la liste</button><button class="btn" id="recNo"><svg><use href="#i-down"/></svg>Pas pour moi</button><button class="btn" id="recClose">Fermer</button></div>
+</div>
+
+<div class="sheet atlas hide" id="sh-excl" role="dialog" aria-modal="true" aria-labelledby="exT"><div class="grab"></div>
+  <h2 id="exT">Ce que je ne mange pas</h2>
+  <div class="row"><input type="text" id="exIn" placeholder="Ex. : porc, coriandre, champignons" style="flex:1" aria-label="Aliments à exclure"><button class="btn main" id="exAdd">Ajouter</button></div>
+  <div class="tags" id="exTags"></div>
+  <h3 style="font-size:14px;margin:20px 0 4px">Plats que je n'aime pas</h3>
+  <div class="tags" id="exRef"></div>
+  <button class="btn wide" id="exClose" style="margin-top:18px">Fermer</button>
+</div>
+
+
+<input type="file" accept="image/*" capture="environment" id="fPhoto" class="hide">
+<input type="file" accept="image/*" capture="environment" id="fLabel" class="hide">
+<input type="file" accept="image/*" capture="environment" id="fWork" class="hide">
+<input type="file" accept=".zip,.xml" id="fHealth" class="hide">
+<input type="file" accept=".json,application/json" id="fRestore" class="hide">

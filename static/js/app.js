@@ -17,17 +17,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     new Date().toLocaleDateString('fr-FR', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
   document.getElementById('workout-date-display').textContent =
     new Date().toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
-  document.getElementById('workout-date-input').value = new Date().toISOString().split('T')[0];
+  document.getElementById('workout-date-input').value = localDay();
 
   document.querySelectorAll('.nav-link').forEach(link =>
     link.addEventListener('click', e => { e.preventDefault(); showPage(link.dataset.page); })
   );
 
   await Promise.all([loadExercises(), loadPrograms()]);
-  await loadDashboard();
 });
 
+// Date locale AAAA-MM-JJ (toISOString donnerait la veille juste après minuit)
+function localDay() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
 // ── NAVIGATION ─────────────────────────────────────────────────
+
+const SPORT_PAGES = ['workout','dashboard','programs','exercises','records','history'];
 
 function showPage(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -39,14 +46,23 @@ function showPage(page) {
   const sideLink = document.querySelector(`.nav-link[data-page="${page}"]`);
   if (sideLink) sideLink.classList.add('active');
 
-  const bnavBtn = document.querySelector(`.bnav-item[data-page="${page}"]`);
+  const isSport = SPORT_PAGES.includes(page);
+  const bnavBtn = document.querySelector(`.bnav-item[data-page="${isSport ? 'workout' : page}"]`);
   if (bnavBtn) bnavBtn.classList.add('active');
+
+  document.querySelector('.topbar-btn').classList.toggle('active', page === 'profil');
+  const subnav = document.getElementById('subnav');
+  subnav.classList.toggle('hidden', !isSport);
+  subnav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  if (isSport) subnav.querySelector('.active').scrollIntoView({ inline: 'center', block: 'nearest' });
 
   // Scroll to top on mobile page change
   document.querySelector('.main-content').scrollTo(0, 0);
 
   if (page === 'history') loadHistory();
   if (page === 'records') loadRecords();
+  if (page === 'dashboard') loadDashboard();   // Plotly a besoin d'un conteneur visible
+  window.Atlas?.onPage(page);
 }
 
 // ── DATA ────────────────────────────────────────────────────────
@@ -131,7 +147,7 @@ function renderExercisesPage(exs) {
       <div style="font-size:11px;color:var(--text-muted);margin:2px 0">${e.muscle_group||""}</div>
       <div class="ex-meta">
         <span class="ex-tag tag-${e.category}">${catLabel(e.category)}</span>
-        ${e.is_custom?"<span class=\"ex-tag\" style=\"background:rgba(0,230,118,.1);color:#00e676\">Custom</span>":""}
+        ${e.is_custom?"<span class=\"ex-tag\" style=\"background:rgba(92,242,196,.1);color:#5cf2c4\">Custom</span>":""}
       </div>
       <div style="font-size:10px;color:var(--text-muted);margin-top:8px;opacity:0.6">ℹ Survol pour détails</div>
     </div>`).join("");
@@ -329,6 +345,7 @@ function startWorkout() {
   document.getElementById('workout-active').classList.remove('hidden');
 
   renderWorkoutExercises(session);
+  loadSuggestions(sid);
 
   workoutStartTime = Date.now();
   workoutTimerInterval = setInterval(() => {
@@ -361,6 +378,7 @@ function renderWorkoutExercises(session) {
           <h4>${ex.exercise_name}${isCali?'<span class="callisthenics-badge">🌟 Calisthenics</span>':''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">ℹ</span></h4>
           <span class="target-reps">${ex.sets} × ${ex.target_reps||'?'}</span>
         </div>
+        <div class="load-hint hidden" data-hint="${ex.exercise_id}"></div>
         <table class="sets-table">
           <thead><tr>
             <th>Set</th>
@@ -380,8 +398,21 @@ function renderWorkoutExercises(session) {
   });
 }
 
+// Charge conseillée : historique de l'exercice, sinon estimation selon le profil
+async function loadSuggestions(sid) {
+  let sug;
+  try { sug = await fetch(`/api/suggestions/${sid}`).then(r => r.ok ? r.json() : {}); } catch (_) { return; }
+  document.querySelectorAll('#workout-exercises-list [data-hint]').forEach(el => {
+    const s = sug[el.dataset.hint];
+    if (!s) return;
+    el.classList.remove('hidden');
+    el.innerHTML = `<div><strong>${s.poids.toLocaleString('fr-FR')} kg conseillés</strong><span>${s.texte}</span></div><button class="btn-secondary btn-sm">Remplir</button>`;
+    el.querySelector('button').onclick = () =>
+      el.parentElement.querySelectorAll('.weight-input').forEach(i => { if (!i.value) i.value = s.poids; });
+  });
+}
+
 async function finishWorkout() {
-  clearInterval(workoutTimerInterval);
   const sets = [];
   document.querySelectorAll('#workout-exercises-list tbody tr').forEach(row => {
     const exId   = row.dataset.exid;
@@ -396,16 +427,19 @@ async function finishWorkout() {
   });
 
   if (!sets.length && !confirm('Aucun set rempli. Sauvegarder quand même ?')) return;
+  clearInterval(workoutTimerInterval);
 
-  await post('/api/logs', {...currentWorkoutData, sets});
-  toast('✅ Séance sauvegardée & Excel mis à jour !');
+  // Sous 5 min, la séance a été saisie après coup : le serveur estime sa durée
+  const minutes = Math.round((Date.now() - workoutStartTime) / 60000);
+  await post('/api/logs', {...currentWorkoutData, sets, duration_min: minutes >= 5 ? minutes : null});
+  toast('Séance enregistrée et ajoutée à ta journée');
 
   document.getElementById('workout-active').classList.add('hidden');
   document.getElementById('workout-setup').classList.remove('hidden');
   document.getElementById('workout-timer').textContent = '⏱ 00:00';
   document.getElementById('workout-exercises-list').innerHTML = '';
 
-  await loadDashboard();
+  await window.Atlas?.refresh();
 }
 
 // ── HISTORY ─────────────────────────────────────────────────────
@@ -442,7 +476,7 @@ async function deleteLog(id) {
   await fetch(`/api/logs/${id}`, {method:'DELETE'});
   toast('Séance supprimée');
   loadHistory();
-  loadDashboard();
+  window.Atlas?.refresh();
 }
 
 // ── RECORDS ─────────────────────────────────────────────────────
@@ -474,6 +508,7 @@ function renderRecordsGrid(prs) {
         <div class="rec-weight">${r.max_weight}</div>
         <div class="rec-unit">kg${r.reps_at_max?` × ${r.reps_at_max} reps`:''}</div>`
       :`<div class="rec-weight" style="font-size:22px;color:var(--accent-green)">—</div>`}
+      ${r.e1rm?`<div class="rec-1rm">1RM estimé ${r.e1rm.toLocaleString('fr-FR')} kg${r.ratio?` · ${r.ratio.toLocaleString('fr-FR')} × ton poids`:''}</div>`:''}
       <div class="rec-date">Dernier : ${r.last_performed||'—'}</div>
     </div>`).join('');
 }
@@ -511,12 +546,14 @@ function fmtVol(v) {
   return Math.round(v) + ' kg';
 }
 
+let toastTimer;
 function toast(msg, type='success') {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.className = `toast${type==='error'?' error':''}`;
   t.classList.remove('hidden');
-  setTimeout(()=>t.classList.add('hidden'), 3200);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.add('hidden'), 3200);
 }
 
 function exportExcel() {
@@ -554,8 +591,8 @@ async function showTooltip(e, ex) {
   const tags = document.getElementById('tooltip-tags');
   tags.innerHTML = `
     <span class="ex-tag tag-${ex.category}">${catLabel(ex.category)}</span>
-    ${ex.muscle_group ? `<span class="ex-tag" style="background:rgba(0,212,255,.1);color:#00d4ff;font-size:10px">${ex.muscle_group}</span>` : ''}
-    ${ex.is_custom ? `<span class="ex-tag" style="background:rgba(0,230,118,.1);color:#00e676;font-size:10px">Custom</span>` : ''}
+    ${ex.muscle_group ? `<span class="ex-tag" style="background:rgba(79,216,255,.1);color:#4fd8ff;font-size:10px">${ex.muscle_group}</span>` : ''}
+    ${ex.is_custom ? `<span class="ex-tag" style="background:rgba(92,242,196,.1);color:#5cf2c4;font-size:10px">Custom</span>` : ''}
   `;
 
   document.getElementById('tooltip-desc').textContent     = ex.description  || 'Aucune description disponible.';
