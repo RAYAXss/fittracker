@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd mobile && npm ci",
+  "buildCommand": "cd mobile && npm run build",
+  "outputDirectory": "mobile/www"
+}

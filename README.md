@@ -20,6 +20,12 @@ Le dossier `mobile/` contient l'app pour téléphone. Elle est gratuite à utili
 gardé sur l'appareil. Elle ajoute les rappels et la lecture d'Apple Santé ou de Health Connect. Installation, essai et
 publication : [`mobile/README.md`](mobile/README.md).
 
+## En ligne, sur Vercel
+
+`vercel.json` publie la version sans serveur : chaque visiteur garde ses données et sa clé d'IA dans son propre navigateur.
+La version Flask ne convient pas à Vercel, dont le disque est en lecture seule : rien n'y serait enregistré.
+Pour retrouver tes données sur un autre appareil : **Profil → Mes données**, « Sauvegarder », puis « Restaurer ».
+
 ## Au quotidien
 
 Au premier lancement, un questionnaire de six étapes règle le profil, le programme et les goûts, puis compose la première semaine.

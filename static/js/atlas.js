@@ -53,7 +53,7 @@ const hasProfil=()=>!!(S.profil.age&&S.profil.taille&&S.profil.poids);
 /* Chaque document modifié est noté « à envoyer » (et gardé hors ligne) jusqu'à ce que le serveur confirme. */
 let dirty=new Set();try{dirty=new Set(JSON.parse(localStorage.getItem('aEnvoyer')||'[]'))}catch(e){}
 function saveDirty(){try{localStorage.setItem('aEnvoyer',JSON.stringify([...dirty]))}catch(e){}}
-function setSync(ok){$('#syncStatus').textContent=window.FT_LOCAL?'Tes données restent sur ce téléphone. Pense à les sauvegarder avant d\'en changer.':ok?'Tes données sont enregistrées sur ton serveur FitTracker.':"Serveur injoignable : tes changements restent sur cet appareil et partiront dès qu'il répondra."}
+function setSync(ok){$('#syncStatus').textContent=window.FT_LOCAL?'Tes données restent sur cet appareil. Pense à les sauvegarder avant d\'en changer.':ok?'Tes données sont enregistrées sur ton serveur FitTracker.':"Serveur injoignable : tes changements restent sur cet appareil et partiront dès qu'il répondra."}
 function docOf(path){const [kind,k]=path.split('/');return kind==='hebdo'?(S.hebdo&&S.hebdo.semaine===k?S.hebdo:null):k?S[kind][k]:S[kind]}
 let flushing=null;
 function flush(){return flushing||(flushing=envoyer().finally(()=>{flushing=null}))}

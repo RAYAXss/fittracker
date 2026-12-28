@@ -24,7 +24,7 @@ fs.cpSync(nm('plotly.js-cartesian-dist-min/plotly-cartesian.min.js'), path.join(
 
 let h = lire('templates/index.html').replace(/\{%\s*include "([^"]+)"\s*%\}/g, (_, f) => lire('templates/' + f));
 const mettre = (re, par) => { if (!re.test(h)) throw new Error('Introuvable dans index.html : ' + re); h = h.replace(re, par); };
-mettre(/<link rel="manifest"[^>]*>\n/, '');
+mettre(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="static/manifest.webmanifest">');
 mettre(/<link href="https:\/\/fonts[^>]*>/, '<link rel="stylesheet" href="static/css/polices.css">');
 mettre(/<script defer src="https:\/\/cdnjs[^>]*><\/script>/, '<script defer src="static/js/plotly.js"></script>\n<script src="static/js/base.js"></script>\n<script src="static/js/natif.js"></script>\n<script src="static/js/local.js"></script>');
 h = h.replace(/(["(])\/static\//g, '$1static/');
