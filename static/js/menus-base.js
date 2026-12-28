@@ -82,7 +82,7 @@ const GROUPES={vegetarien:'viande poisson',vegetarienne:'viande poisson',vegan:'
 /* Un plat est écarté dès qu'un mot exclu touche un ingrédient. Mieux vaut en écarter trop que pas assez. */
 function autorise(plat,exclus,refuses){
   if((refuses||[]).some(r=>sansAccent(r)===sansAccent(plat.nom)))return false;
-  const interdits=(exclus||[]).flatMap(e=>mots(e).flatMap(m=>GROUPES[m]?mots(GROUPES[m]):[m]));
+  const interdits=(exclus||[]).map(e=>sansAccent(e).replace(/fruits? a coques?/,'coque')).flatMap(e=>mots(e).flatMap(m=>GROUPES[m]?mots(GROUPES[m]):[m]));
   const dans=mots([plat.nom,...Object.keys(plat.ing).map(k=>ING[k].nom+' '+ING[k].tags)].join(' '));
   return !interdits.some(x=>dans.some(d=>d===x||(x.length>3&&d.startsWith(x))))}
 function valeurs(plat){const t={kcal:0,proteines:0,glucides:0,lipides:0};

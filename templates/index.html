@@ -19,6 +19,7 @@
 </head>
 <body>
 {% include "_icons.html" %}
+{% include "_accueil.html" %}
 <div class="app-shell">
 
   <!-- ══ SIDEBAR — desktop ════════════════════════════════════ -->
@@ -29,22 +30,14 @@
     </div>
     <ul class="nav-links">
       <li><a href="#" class="nav-link active" data-page="jour"><svg class="nav-icon" aria-hidden="true"><use href="#i-day"/></svg><span>Ma journée</span></a></li>
+      <li><a href="#" class="nav-link" data-page="semaine"><svg class="nav-icon" aria-hidden="true"><use href="#i-dumb"/></svg><span>Sport</span></a></li>
       <li><a href="#" class="nav-link" data-page="repas"><svg class="nav-icon" aria-hidden="true"><use href="#i-cart"/></svg><span>Courses et menus</span></a></li>
       <li><a href="#" class="nav-link" data-page="suivi"><svg class="nav-icon" aria-hidden="true"><use href="#i-trend"/></svg><span>Suivi</span></a></li>
-      <li class="nav-group">Entraînement</li>
-      <li><a href="#" class="nav-link" data-page="semaine"><svg class="nav-icon" aria-hidden="true"><use href="#i-cal"/></svg><span>Ma semaine</span></a></li>
-      <li><a href="#" class="nav-link" data-page="workout"><svg class="nav-icon" aria-hidden="true"><use href="#i-dumb"/></svg><span>Séance</span></a></li>
-      <li><a href="#" class="nav-link" data-page="dashboard"><svg class="nav-icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistiques</span></a></li>
-      <li><a href="#" class="nav-link" data-page="programs"><svg class="nav-icon" aria-hidden="true"><use href="#i-list"/></svg><span>Programmes</span></a></li>
-      <li><a href="#" class="nav-link" data-page="exercises"><svg class="nav-icon" aria-hidden="true"><use href="#i-idea"/></svg><span>Exercices</span></a></li>
-      <li><a href="#" class="nav-link" data-page="history"><svg class="nav-icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Historique</span></a></li>
-      <li><a href="#" class="nav-link" data-page="records"><svg class="nav-icon" aria-hidden="true"><use href="#i-cup"/></svg><span>Records</span></a></li>
-      <li class="nav-group">Moi</li>
-      <li><a href="#" class="nav-link" data-page="profil"><svg class="nav-icon" aria-hidden="true"><use href="#i-user"/></svg><span>Profil et santé</span></a></li>
+      <li><a href="#" class="nav-link" data-page="profil"><svg class="nav-icon" aria-hidden="true"><use href="#i-user"/></svg><span>Profil et réglages</span></a></li>
       <li><a href="#" class="nav-link" data-page="guide"><svg class="nav-icon" aria-hidden="true"><use href="#i-help"/></svg><span>Comment ça marche</span></a></li>
     </ul>
     <div class="sidebar-footer">
-      <button class="btn-export" onclick="exportExcel()"><svg><use href="#i-dl"/></svg>Export Excel</button>
+      <button class="btn-export" onclick="exportExcel()"><svg><use href="#i-dl"/></svg>Exporter mes données</button>
     </div>
   </nav>
 
@@ -53,11 +46,12 @@
     <header class="topbar">
       <svg class="logo-icon" aria-hidden="true"><use href="#logo"/></svg><span class="logo-text">FitTracker</span>
       <button class="topbar-btn" data-page="guide" onclick="showPage('guide')" aria-label="Comment ça marche"><svg><use href="#i-help"/></svg></button>
-      <button class="topbar-btn" data-page="profil" onclick="showPage('profil')" aria-label="Profil et santé"><svg><use href="#i-user"/></svg></button>
+      <button class="topbar-btn" data-page="profil" onclick="showPage('profil')" aria-label="Profil et réglages"><svg><use href="#i-user"/></svg></button>
     </header>
     <nav class="subnav hidden" id="subnav" aria-label="Entraînement">
-      <button data-page="semaine" onclick="showPage('semaine')">Ma semaine</button><button data-page="workout" onclick="showPage('workout')">Séance</button><button data-page="dashboard" onclick="showPage('dashboard')">Stats</button><button data-page="programs" onclick="showPage('programs')">Programmes</button><button data-page="exercises" onclick="showPage('exercises')">Exercices</button><button data-page="records" onclick="showPage('records')">Records</button><button data-page="history" onclick="showPage('history')">Historique</button>
+      <button data-page="semaine">Ma semaine</button><button data-page="dashboard">Progrès</button><button data-page="programs">Programmes</button>
     </nav>
+    <nav class="subnav fin hidden" id="subnav2" aria-label="Rubriques"></nav>
 
     {% include "_nutrition.html" %}
     {% include "_semaine.html" %}
@@ -73,7 +67,7 @@
         <button class="btn-primary" onclick="showPage('workout')">+ Nouvelle séance</button>
       </div>
 
-      <button class="mobile-export-btn" onclick="exportExcel()">⬇ Exporter Excel</button>
+      <button class="mobile-export-btn" onclick="exportExcel()">Exporter mes données</button>
 
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-icon"><svg aria-hidden="true"><use href="#i-dumb"/></svg></div><div class="kpi-value" id="kpi-month">—</div><div class="kpi-label">Séances ce mois</div></div>
@@ -321,5 +315,6 @@
 <script src="/static/js/app.js"></script>
 <script src="/static/js/menus-base.js"></script>
 <script src="/static/js/atlas.js"></script>
+<script src="/static/js/accueil.js"></script>
 </body>
 </html>
