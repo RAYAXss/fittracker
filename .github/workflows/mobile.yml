@@ -6,9 +6,6 @@ on:
     paths: ['mobile/**', 'static/**', 'templates/**', 'data/**', '.github/workflows/mobile.yml']
 permissions:
   contents: read
-concurrency:
-  group: mobile-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -29,10 +26,11 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager "emulator" "system-images;android-35;google_apis;x86_64" > /dev/null
           echo no | avdmanager create avd -n essai -k "system-images;android-35;google_apis;x86_64" -d pixel_6
-          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emulateur.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > /tmp/emulateur.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { cat /tmp/emulateur.log; exit 1; }
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n fr.rayaxss.fittracker/.MainActivity
           sleep 20
