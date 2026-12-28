@@ -446,5 +446,77 @@
     "category": "calisthenics",
     "description": "Dips avec poids",
     "is_custom": false
+  },
+  {
+    "id": "622ce56a",
+    "name": "Marche rapide",
+    "muscle_group": "Cardio",
+    "category": "cardio",
+    "description": "Allure soutenue, tu peux encore parler.",
+    "is_custom": false
+  },
+  {
+    "id": "bfb3a70a",
+    "name": "Vélo ou rameur",
+    "muscle_group": "Cardio",
+    "category": "cardio",
+    "description": "Effort régulier, essoufflé sans être à bout.",
+    "is_custom": false
+  },
+  {
+    "id": "968c0e5f",
+    "name": "Mobilité des hanches",
+    "muscle_group": "Mobilité",
+    "category": "cardio",
+    "description": "Fentes basses, rotations de hanches, position du papillon.",
+    "is_custom": false
+  },
+  {
+    "id": "8bee6cd4",
+    "name": "Mobilité du dos et des épaules",
+    "muscle_group": "Mobilité",
+    "category": "cardio",
+    "description": "Chat-vache, rotations du buste, cercles de bras.",
+    "is_custom": false
+  },
+  {
+    "id": "36799d15",
+    "name": "Étirements doux",
+    "muscle_group": "Mobilité",
+    "category": "cardio",
+    "description": "20 à 30 secondes par position, sans douleur.",
+    "is_custom": false
+  },
+  {
+    "id": "52a6cc62",
+    "name": "Squat sans charge",
+    "muscle_group": "Jambes",
+    "category": "bodyweight",
+    "description": "Pieds largeur d'épaules, dos droit, descends les hanches en arrière.",
+    "is_custom": false
+  },
+  {
+    "id": "0b0624ee",
+    "name": "Fentes sans charge",
+    "muscle_group": "Jambes",
+    "category": "bodyweight",
+    "description": "Un grand pas, genou arrière près du sol. Compte par jambe.",
+    "is_custom": false
+  },
+  {
+    "id": "66310e4a",
+    "name": "Pont fessier",
+    "muscle_group": "Fessiers",
+    "category": "bodyweight",
+    "description": "Allongé, pieds au sol, monte le bassin et serre 1 seconde.",
+    "is_custom": false
+  },
+  {
+    "id": "0ada8988",
+    "name": "Superman",
+    "muscle_group": "Dos",
+    "category": "bodyweight",
+    "description": "Sur le ventre, décolle bras et jambes 2 secondes.",
+    "is_custom": false
   }
 ]

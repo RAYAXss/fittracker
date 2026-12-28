@@ -1,0 +1,47 @@
+<section class="page atlas" id="page-guide" aria-label="Comment ça marche">
+  <h1 class="gtitle">Comment ça marche</h1>
+  <p class="soft gintro">L'app compare ce que ton corps dépense à ce que tu manges. Voici le calcul complet, puis comment t'en servir.</p>
+
+  <div class="card big" id="gCalc">
+    <h2 id="gTitre">Ton calcul du jour</h2>
+    <p class="soft small" id="gQui"></p>
+    <div class="tube" id="gTube" role="img"></div>
+    <ol class="calc" id="gLignes"></ol>
+    <div class="cible"><span id="gCibleLbl">Ton objectif</span><b class="num" id="gCible"></b></div>
+    <p class="soft small" id="gNote"></p>
+    <button class="btn main wide" id="gProfil" hidden>Remplir mon profil</button>
+  </div>
+
+  <div class="card">
+    <h2>Utiliser l'app</h2>
+    <ol class="pas-a-pas">
+      <li><div><b>Remplis ton profil</b><p>Sexe, âge, taille, poids et but. Sans eux, aucun objectif ne peut être calculé.</p></div><button class="btn sm" data-go="profil">Profil</button></li>
+      <li><div><b>Renseigne ton activité</b><p>Connecte ton téléphone pour recevoir tes pas, ou note-les à la main dans Ma journée. Sans pas notés, l'app prend ta moyenne récente, ou 4 000.</p></div><button class="btn sm" data-go="jour">Ma journée</button></li>
+      <li><div><b>Note tes repas</b><p>Décris ton assiette et l'IA estime les calories, si une clé est configurée. Sinon, saisis-les toi-même. Le cadran indique ce qu'il te reste.</p></div><button class="btn sm" data-go="jour">Ma journée</button></li>
+      <li><div><b>Enregistre ta séance</b><p>Choisis un programme dans Ma semaine : il prévoit une séance par jour. Ouvre celle du jour, valide tes séries, puis termine. Elle s'ajoute seule à ta dépense.</p></div><button class="btn sm" data-go="semaine">Ma semaine</button></li>
+      <li><div><b>Prépare ta semaine</b><p>Fixe ton budget et compose ta semaine. Tu obtiens 7 jours de menus et la liste des paquets à acheter, avec des prix indicatifs. L'IA est facultative : elle propose des plats plus variés.</p></div><button class="btn sm" data-go="repas">Courses</button></li>
+      <li><div><b>Pèse-toi une fois par semaine</b><p>Si ta courbe ne bouge pas comme prévu après 3 ou 4 semaines, les estimations sont décalées pour toi : change de but dans ton profil.</p></div><button class="btn sm" data-go="suivi">Suivi</button></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>En savoir plus</h2>
+    <details><summary>Pourquoi mon objectif change dans la journée</summary>
+      <p class="small soft">Il suit ta dépense : plus de pas ou une séance enregistrée le font monter. Une séance prévue dans ton planning est comptée dès le matin, puis remplacée par la séance réelle.</p></details>
+    <details><summary>Combien brûle une séance</summary>
+      <p class="small soft">Chaque activité a un MET, c'est-à-dire son effort comparé au repos. On retire 1, car le repos est déjà compté dans ta base. Calcul : (MET − 1) × poids × heures.</p>
+      <div class="tablewrap"><table class="mets"><thead><tr><th>Activité</th><th>Légère</th><th>Modérée</th><th>Intense</th></tr></thead><tbody id="gMets"></tbody></table></div>
+      <p class="small soft" id="gMetsNote"></p></details>
+    <details><summary>Et si ma montre mesure mes calories</summary>
+      <p class="small soft">Pour les jours passés, ses calories actives remplacent l'estimation des pas et de la séance : métabolisme de base × 1,1 + calories actives. Pour aujourd'hui, la mesure est encore incomplète, donc l'app garde son estimation.</p></details>
+    <details><summary>Pourquoi l'objectif ne descend pas plus bas</summary>
+      <p class="small soft">Un minimum s'applique : 1 200 kcal pour une femme, 1 500 kcal pour un homme, et jamais moins de 115 % de ton métabolisme de base.</p></details>
+    <details><summary>Protéines, lipides et glucides</summary>
+      <p class="small soft">Protéines : 1,8 g par kilo de poids, ou 1,6 g pour maintenir. Lipides : 30 % des calories. Glucides : tout le reste. Un gramme de protéines ou de glucides apporte 4 kcal, un gramme de lipides 9 kcal.</p></details>
+    <details><summary>Charge conseillée et 1RM</summary>
+      <p class="small soft">La première fois, la charge est une part prudente de ton poids, ajustée selon l'exercice, ton sexe et ton âge. Ensuite, elle monte quand toutes tes séries atteignent le haut de la fourchette, et baisse de 5 % si aucune n'atteint le bas.</p>
+      <p class="small soft">Le 1RM est la charge maximale estimée pour une seule répétition : charge × (1 + répétitions ÷ 30), calculé jusqu'à 12 répétitions.</p></details>
+    <details><summary>Quelle confiance accorder à ces chiffres</summary>
+      <p class="small soft">Ce sont des estimations : la dépense réelle varie d'une personne à l'autre, et les calories d'un repas décrit restent un ordre de grandeur. Fie-toi à la tendance de ton poids. En cas de grossesse, de maladie, de trouble alimentaire ou avant 18 ans, demande l'avis d'un professionnel de santé.</p></details>
+  </div>
+</section>

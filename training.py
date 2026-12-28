@@ -68,16 +68,21 @@ def suggest(exercise, target_reps, logs, profil):
             "texte": "Point de départ estimé selon ton poids, ton sexe et ton âge. Ajuste si c'est trop lourd."}
 
 
-def session_minutes(log):
-    """Durée chronométrée, sinon environ 3 min par série (repos compris)."""
-    return log.get("duration_min") or min(180, max(10, 3 * len(log.get("sets", []))))
+def session_minutes(log, timed=()):
+    """Durée chronométrée, sinon les minutes saisies (cardio, mobilité) et environ 3 min par série, repos compris."""
+    if log.get("duration_min"):
+        return log["duration_min"]
+    total = sum((s.get("reps") or 0) if s.get("exercise_id") in timed else 3 for s in log.get("sets", []))
+    return min(180, max(10, total))
 
 
-def by_day(logs, session_names):
+def by_day(logs, sessions, timed=()):
     out = defaultdict(list)
     for l in logs:
+        session = sessions.get(l.get("session_id"), {})
         out[l["log_date"][:10]].append({
-            "nom": session_names.get(l.get("session_id"), "Séance libre"), "sport": "muscu",
-            "duree": session_minutes(l), "series": len(l.get("sets", [])),
-            "volume": round(sum((s.get("weight") or 0) * (s.get("reps") or 0) for s in l.get("sets", [])))})
+            "nom": session.get("name", "Séance libre"), "sport": session.get("sport", "muscu"),
+            "duree": session_minutes(l, timed), "series": len(l.get("sets", [])),
+            "volume": round(sum((s.get("weight") or 0) * (s.get("reps") or 0) for s in l.get("sets", []))),
+            **({"intens": session["intens"]} if session.get("intens") else {})})
     return dict(out)

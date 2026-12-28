@@ -172,6 +172,33 @@ def test_progression_from_history(reps, expected):
     assert training.suggest(BENCH, "8-10", [log(60, *reps)], None)["poids"] == expected
 
 
+def test_week_programs_have_one_session_per_day(c):
+    by_id = {p["id"]: p for p in c.get("/api/programs").json}
+    for pid in ("semaine7", "maison7"):
+        s = by_id[pid]["sessions"]
+        assert [x["day_of_week"] for x in s] == ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+        assert all(x["exercises"] and all(e["exercise_name"] != "?" for e in x["exercises"]) for x in s)
+        assert [len(x["exercises"]) for x in s] == [len(w[4]) for w in dict((p[0], p[3]) for p in fit.WEEK_PROGRAMS)[pid]]
+
+
+def test_week_programs_added_once_to_existing_data(c):
+    before = fit.read_json(fit.PROGRAMS_FILE, [])
+    fit.write_json(fit.PROGRAMS_FILE, before[:2])
+    fit.init_data(); fit.init_data()
+    after = fit.read_json(fit.PROGRAMS_FILE, [])
+    assert after[:2] == before[:2] and [p["id"] for p in after[2:]] == ["semaine7", "maison7"]
+    names = [e["name"] for e in fit.read_json(fit.EXERCISES_FILE, [])]
+    assert len(names) == len(set(names))
+
+
+def test_cardio_session_counts_minutes(c):
+    s = next(p for p in c.get("/api/programs").json if p["id"] == "semaine7")["sessions"][2]
+    sets = [{"exercise_id": e["exercise_id"], "reps": n} for e, n in zip(s["exercises"], (30, 10))]
+    c.post("/api/logs", json={"session_id": s["id"], "log_date": D, "sets": sets})
+    w = c.get("/api/nutrition/state").json["entrainements"][D][0]
+    assert (w["sport"], w["intens"], w["duree"]) == ("cardio", "leger", 40)
+
+
 def test_e1rm():
     assert training.e1rm(100, 1) == 100 and training.e1rm(90, 10) == 120 and training.e1rm(50, 20) is None
 

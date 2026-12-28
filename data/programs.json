@@ -636,5 +636,439 @@
         ]
       }
     ]
+  },
+  {
+    "id": "semaine7",
+    "name": "Semaine complète, en salle",
+    "description": "Une séance par jour : 4 de musculation, 2 de cardio et 1 de mobilité. Chaque muscle a le temps de récupérer.",
+    "sessions_per_week": 7,
+    "is_custom": false,
+    "created_at": "2026-12-28",
+    "sessions": [
+      {
+        "id": "semaine7-1",
+        "name": "Haut du corps, poussée",
+        "day_of_week": "Lundi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "semaine7-1-1",
+            "exercise_id": "20932ca3",
+            "sets": 4,
+            "target_reps": "8-10"
+          },
+          {
+            "id": "semaine7-1-2",
+            "exercise_id": "08f9f125",
+            "sets": 3,
+            "target_reps": "8-10"
+          },
+          {
+            "id": "semaine7-1-3",
+            "exercise_id": "20a4b6e2",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "semaine7-1-4",
+            "exercise_id": "ab7093ab",
+            "sets": 3,
+            "target_reps": "12-15"
+          },
+          {
+            "id": "semaine7-1-5",
+            "exercise_id": "a8e420e2",
+            "sets": 3,
+            "target_reps": "12-15"
+          }
+        ]
+      },
+      {
+        "id": "semaine7-2",
+        "name": "Jambes",
+        "day_of_week": "Mardi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "semaine7-2-1",
+            "exercise_id": "ac1f0a2d",
+            "sets": 4,
+            "target_reps": "8-10"
+          },
+          {
+            "id": "semaine7-2-2",
+            "exercise_id": "daccf23e",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "semaine7-2-3",
+            "exercise_id": "7a21ed53",
+            "sets": 3,
+            "target_reps": "12-15"
+          },
+          {
+            "id": "semaine7-2-4",
+            "exercise_id": "1cf3699a",
+            "sets": 4,
+            "target_reps": "12-15"
+          },
+          {
+            "id": "semaine7-2-5",
+            "exercise_id": "65bacb02",
+            "sets": 3,
+            "target_reps": "30-60s"
+          }
+        ]
+      },
+      {
+        "id": "semaine7-3",
+        "name": "Cardio doux",
+        "day_of_week": "Mercredi",
+        "sport": "cardio",
+        "intens": "leger",
+        "exercises": [
+          {
+            "id": "semaine7-3-1",
+            "exercise_id": "622ce56a",
+            "sets": 1,
+            "target_reps": "30 min"
+          },
+          {
+            "id": "semaine7-3-2",
+            "exercise_id": "36799d15",
+            "sets": 1,
+            "target_reps": "10 min"
+          }
+        ]
+      },
+      {
+        "id": "semaine7-4",
+        "name": "Haut du corps, tirage",
+        "day_of_week": "Jeudi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "semaine7-4-1",
+            "exercise_id": "700537c5",
+            "sets": 4,
+            "target_reps": "8-10"
+          },
+          {
+            "id": "semaine7-4-2",
+            "exercise_id": "29892ed8",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "semaine7-4-3",
+            "exercise_id": "2f517320",
+            "sets": 3,
+            "target_reps": "12-15"
+          },
+          {
+            "id": "semaine7-4-4",
+            "exercise_id": "0cea86da",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "semaine7-4-5",
+            "exercise_id": "95d036e4",
+            "sets": 2,
+            "target_reps": "12-15"
+          }
+        ]
+      },
+      {
+        "id": "semaine7-5",
+        "name": "Fessiers et abdos",
+        "day_of_week": "Vendredi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "semaine7-5-1",
+            "exercise_id": "78c51dde",
+            "sets": 4,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "semaine7-5-2",
+            "exercise_id": "8d2e5f4d",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "semaine7-5-3",
+            "exercise_id": "65d8f8dc",
+            "sets": 3,
+            "target_reps": "12-15"
+          },
+          {
+            "id": "semaine7-5-4",
+            "exercise_id": "dc84facf",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "semaine7-5-5",
+            "exercise_id": "247b4674",
+            "sets": 3,
+            "target_reps": "15-20"
+          }
+        ]
+      },
+      {
+        "id": "semaine7-6",
+        "name": "Cardio soutenu",
+        "day_of_week": "Samedi",
+        "sport": "cardio",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "semaine7-6-1",
+            "exercise_id": "bfb3a70a",
+            "sets": 1,
+            "target_reps": "25 min"
+          },
+          {
+            "id": "semaine7-6-2",
+            "exercise_id": "622ce56a",
+            "sets": 1,
+            "target_reps": "10 min"
+          }
+        ]
+      },
+      {
+        "id": "semaine7-7",
+        "name": "Mobilité et étirements",
+        "day_of_week": "Dimanche",
+        "sport": "mobilite",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "semaine7-7-1",
+            "exercise_id": "968c0e5f",
+            "sets": 1,
+            "target_reps": "10 min"
+          },
+          {
+            "id": "semaine7-7-2",
+            "exercise_id": "8bee6cd4",
+            "sets": 1,
+            "target_reps": "10 min"
+          },
+          {
+            "id": "semaine7-7-3",
+            "exercise_id": "36799d15",
+            "sets": 1,
+            "target_reps": "10 min"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "maison7",
+    "name": "Semaine complète, à la maison",
+    "description": "Une séance par jour, sans matériel ni abonnement : poids du corps, marche et mobilité.",
+    "sessions_per_week": 7,
+    "is_custom": false,
+    "created_at": "2026-12-28",
+    "sessions": [
+      {
+        "id": "maison7-1",
+        "name": "Haut du corps",
+        "day_of_week": "Lundi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "maison7-1-1",
+            "exercise_id": "a072b6c7",
+            "sets": 5,
+            "target_reps": "8-15"
+          },
+          {
+            "id": "maison7-1-2",
+            "exercise_id": "6f0530a9",
+            "sets": 4,
+            "target_reps": "8-12"
+          },
+          {
+            "id": "maison7-1-3",
+            "exercise_id": "65bacb02",
+            "sets": 3,
+            "target_reps": "30-60s"
+          }
+        ]
+      },
+      {
+        "id": "maison7-2",
+        "name": "Jambes et fessiers",
+        "day_of_week": "Mardi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "maison7-2-1",
+            "exercise_id": "52a6cc62",
+            "sets": 4,
+            "target_reps": "15-20"
+          },
+          {
+            "id": "maison7-2-2",
+            "exercise_id": "0b0624ee",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "maison7-2-3",
+            "exercise_id": "66310e4a",
+            "sets": 4,
+            "target_reps": "15-20"
+          }
+        ]
+      },
+      {
+        "id": "maison7-3",
+        "name": "Cardio doux",
+        "day_of_week": "Mercredi",
+        "sport": "cardio",
+        "intens": "leger",
+        "exercises": [
+          {
+            "id": "maison7-3-1",
+            "exercise_id": "622ce56a",
+            "sets": 1,
+            "target_reps": "30 min"
+          },
+          {
+            "id": "maison7-3-2",
+            "exercise_id": "36799d15",
+            "sets": 1,
+            "target_reps": "10 min"
+          }
+        ]
+      },
+      {
+        "id": "maison7-4",
+        "name": "Dos et abdos",
+        "day_of_week": "Jeudi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "maison7-4-1",
+            "exercise_id": "0ada8988",
+            "sets": 4,
+            "target_reps": "12-15"
+          },
+          {
+            "id": "maison7-4-2",
+            "exercise_id": "247b4674",
+            "sets": 3,
+            "target_reps": "15-20"
+          },
+          {
+            "id": "maison7-4-3",
+            "exercise_id": "dc84facf",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "maison7-4-4",
+            "exercise_id": "7f672351",
+            "sets": 3,
+            "target_reps": "20"
+          }
+        ]
+      },
+      {
+        "id": "maison7-5",
+        "name": "Corps entier",
+        "day_of_week": "Vendredi",
+        "sport": "muscu",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "maison7-5-1",
+            "exercise_id": "52a6cc62",
+            "sets": 3,
+            "target_reps": "15-20"
+          },
+          {
+            "id": "maison7-5-2",
+            "exercise_id": "a072b6c7",
+            "sets": 4,
+            "target_reps": "8-15"
+          },
+          {
+            "id": "maison7-5-3",
+            "exercise_id": "0b0624ee",
+            "sets": 3,
+            "target_reps": "10-12"
+          },
+          {
+            "id": "maison7-5-4",
+            "exercise_id": "0ada8988",
+            "sets": 3,
+            "target_reps": "12-15"
+          },
+          {
+            "id": "maison7-5-5",
+            "exercise_id": "65bacb02",
+            "sets": 3,
+            "target_reps": "30-60s"
+          }
+        ]
+      },
+      {
+        "id": "maison7-6",
+        "name": "Longue marche",
+        "day_of_week": "Samedi",
+        "sport": "cardio",
+        "intens": "leger",
+        "exercises": [
+          {
+            "id": "maison7-6-1",
+            "exercise_id": "622ce56a",
+            "sets": 1,
+            "target_reps": "45 min"
+          }
+        ]
+      },
+      {
+        "id": "maison7-7",
+        "name": "Mobilité et étirements",
+        "day_of_week": "Dimanche",
+        "sport": "mobilite",
+        "intens": "modere",
+        "exercises": [
+          {
+            "id": "maison7-7-1",
+            "exercise_id": "968c0e5f",
+            "sets": 1,
+            "target_reps": "10 min"
+          },
+          {
+            "id": "maison7-7-2",
+            "exercise_id": "8bee6cd4",
+            "sets": 1,
+            "target_reps": "10 min"
+          },
+          {
+            "id": "maison7-7-3",
+            "exercise_id": "36799d15",
+            "sets": 1,
+            "target_reps": "10 min"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -15,9 +15,12 @@
     <div class="legend" id="legend"></div>
     <p class="soft small" id="noProfil" style="text-align:center" hidden>Remplis ton profil (onglet Profil) pour calculer ton objectif du jour.</p>
     <div class="trio"><div><div class="num" id="tObj">–</div><span>objectif</span></div><div><div class="num" id="tEat">0</div><span>mangé</span></div><div><div class="num" id="tBurn">–</div><span>dépensé</span></div></div>
+    <button class="lien" data-go="guide">D'où viennent ces chiffres ?</button>
     <div id="macros"></div>
     <button class="btn main wide" id="addMealBig" style="margin-top:10px"><svg><use href="#i-plus"/></svg>Ajouter un repas</button>
   </div>
+
+  <div class="card" id="cardToday"><h2><svg><use href="#i-list"/></svg>Au programme</h2><div id="todayBox"></div></div>
 
   <div class="card" id="cardEat">
     <h2><svg><use href="#i-pen"/></svg>Qu'as-tu mangé ?</h2>
@@ -57,7 +60,7 @@
     <label class="f" for="pasIn">Pas</label>
     <input type="number" inputmode="numeric" id="pasIn" placeholder="Rempli par ton téléphone, ou à la main" min="0">
     <label class="f">Séance</label>
-    <div class="seg" id="sportSeg" role="group" aria-label="Séance"><button data-v="aucun">Repos</button><button data-v="muscu">Muscu</button><button data-v="pilates">Reformer</button><button data-v="cardio">Cardio</button></div>
+    <div class="seg seg5" id="sportSeg" role="group" aria-label="Séance"><button data-v="aucun">Repos</button><button data-v="muscu">Muscu</button><button data-v="pilates">Reformer</button><button data-v="cardio">Cardio</button><button data-v="mobilite">Mobilité</button></div>
     <div id="sportOpts" class="hide">
       <label class="f" for="dureeIn">Durée (min)</label><input type="number" inputmode="numeric" id="dureeIn" min="5" max="300">
       <label class="f">Intensité</label>
@@ -82,12 +85,43 @@
 </div>
 </section>
 
-<section class="page atlas" id="page-repas" aria-label="Repas">
-  <h1 style="font-size:22px">Repas & courses</h1>
+<section class="page atlas" id="page-repas" aria-label="Courses et menus">
+  <div class="entete"><h1 class="gtitle">Courses et menus</h1>
+  <div class="seg" id="repasSeg" role="group" aria-label="Rubrique"><button data-v="courses" aria-pressed="true">À acheter</button><button data-v="menus" aria-pressed="false">Menus</button><button data-v="reglages" aria-pressed="false">Réglages</button></div></div>
+  <div class="err" id="menuErr"></div>
 
-  <div class="cols" style="margin-top:14px">
+  <div data-rt="courses">
+    <div class="card big" id="coursesVide">
+      <h2><svg><use href="#i-cart"/></svg>Quoi acheter cette semaine</h2>
+      <p class="soft">Choisis ton budget, puis compose ta semaine. Tu auras 7 jours de repas à tes calories et la liste exacte des paquets à acheter.</p>
+      <div class="grid2"><div><label class="f" for="vBudget">Budget (€/semaine)</label><input type="number" inputmode="decimal" id="vBudget" min="0" placeholder="Ex. 60"></div>
+      <div><label class="f" for="vPers">Personnes</label><input type="number" inputmode="numeric" id="vPers" min="1" max="12"></div></div>
+      <button class="btn main wide" data-compose style="margin-top:16px">Composer ma semaine</button>
+      <button class="btn wide hide" data-compose="base" style="margin-top:12px">Composer sans IA, gratuit</button>
+    </div>
+    <div class="card big" id="cardCourses">
+      <div class="cbilan"><div><b class="num" id="cReste">0</b><span id="cResteLbl">articles à acheter</span></div><div><b class="num" id="cPrix">–</b><span>prix estimé</span></div></div>
+      <div class="bar"><i id="cProg" style="background:var(--pist);width:0"></i></div>
+      <div id="budgetBox" style="margin-top:12px"></div>
+      <div id="coursesBox"></div>
+      <p class="soft small" id="cPlacard"></p>
+      <div class="row" style="margin-top:14px"><button class="btn sm" id="cCopy">Copier ce qu'il reste</button><button class="btn sm" id="cUncheck">Tout décocher</button><button class="btn sm" id="cMail"><svg><use href="#i-mail"/></svg>Envoyer par mail</button></div>
+      <div class="err" id="mailErr"></div>
+    </div>
+  </div>
+
+  <div data-rt="menus" class="hide">
+    <div class="card big">
+      <h2><svg><use href="#i-bowl"/></svg>Menus de la semaine</h2>
+      <div id="menuBox"></div>
+      <button class="btn main wide" id="bCompose" data-compose style="margin-top:16px">Composer ma semaine</button>
+      <button class="btn wide hide" data-compose="base" style="margin-top:12px">Composer sans IA, gratuit</button>
+    </div>
+  </div>
+
+  <div data-rt="reglages" class="hide"><div class="cols">
   <div class="card big" id="cardWeek">
-    <h2><svg><use href="#i-cart"/></svg>Ma semaine de courses</h2>
+    <h2><svg><use href="#i-user"/></svg>Budget et personnes</h2>
     <div class="wset">
       <div><label class="f" for="wBudget">Budget courses (€/semaine)</label><input type="number" inputmode="decimal" id="wBudget" min="0" placeholder="Ex. 80"></div>
       <div><label class="f">Personnes</label><div class="stepper"><button class="ibtn" id="wPmin" aria-label="Une personne de moins">−</button><span class="num" id="wPers">1</span><button class="ibtn" id="wPplus" aria-label="Une personne de plus">+</button></div></div>
@@ -106,29 +140,12 @@
   </div>
 
   <div class="card">
-    <h2><svg><use href="#i-cal"/></svg>Mes repas de la semaine</h2>
+    <h2><svg><use href="#i-cal"/></svg>Les repas que je cuisine</h2>
     <p class="soft small" style="margin-top:-6px">Touche une case : Menu → Travail → —. Touche un moment pour le retirer toute la semaine.</p>
     <div class="wgrid" id="wgrid"></div>
   </div>
-
-  <div class="card big">
-    <h2><svg><use href="#i-bowl"/></svg>Menus de la semaine</h2>
-    <button class="btn main wide" id="bCompose">Composer ma semaine</button>
-    <div class="err" id="menuErr"></div>
-    <div id="menuBox"></div>
-  </div>
-
-  <div class="card" id="cardCourses">
-    <details id="coursesDet" open><summary><svg class="ico"><use href="#i-cart"/></svg>Liste de courses <span class="soft small" id="cCount" style="margin-left:6px"></span></summary>
-      <div class="bar"><i id="cProg" style="background:var(--pist);width:0"></i></div>
-      <div id="budgetBox" style="margin-top:12px"></div>
-      <div id="coursesBox"></div>
-      <div class="row" style="margin-top:12px"><button class="btn sm" id="cCopy">Copier ce qu'il reste à acheter</button><button class="btn sm" id="cUncheck">Tout décocher</button></div>
-      <button class="btn main wide" id="cMail" style="margin-top:10px"><svg><use href="#i-mail"/></svg>M'envoyer la liste par mail</button>
-      <div class="err" id="mailErr"></div>
-    </details>
-  </div>
-</div>
+  <div class="card"><h2>Ce que je ne mange pas</h2><p class="soft small">Aliments exclus et plats refusés. En cas d'allergie, vérifie toujours les étiquettes.</p><button class="btn sm" id="bExclCourses">Modifier</button></div>
+  </div></div>
 </section>
 
 <section class="page atlas" id="page-suivi" aria-label="Suivi">
@@ -153,10 +170,7 @@
     <button class="btn main wide" id="bHebdo">Faire le bilan de la semaine</button>
     <div class="err" id="hebdoErr"></div><div id="hebdoBox"></div>
   </div>
-  <div class="card"><h2>Planning sport</h2>
-    <label class="f" for="planProg">Reprendre les jours d'un programme</label>
-    <div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><select id="planProg" style="flex:1;min-width:0"></select><button class="btn sm" id="planProgGo">Appliquer</button></div>
-    <div id="planBox"></div><p class="soft small" id="planNote"></p></div>
+  <div class="card"><h2>Programme de sport</h2><p class="soft small">Tes séances et leurs jours se règlent dans Ma semaine.</p><button class="btn sm" data-go="semaine">Voir ma semaine</button></div>
 </div>
 </section>
 
@@ -204,11 +218,7 @@
     <button class="btn sm" id="hRenew" style="margin-top:8px">Changer de jeton</button>
     <div class="err" id="hErr"></div>
   </div>
-  <div class="card"><details><summary>Comment ton objectif est calculé</summary>
-    <p class="small soft">Ton métabolisme de base est estimé avec la formule de Mifflin-St Jeor (poids, taille, âge, sexe). On le multiplie par 1,2 pour la vie quotidienne, puis on ajoute tes pas au-delà de 2 000 (0,00055 kcal par pas et par kg) et ta séance de sport (MET de l'activité selon l'intensité, multiplié par ton poids et la durée). Les séances enregistrées dans FitTracker ou reçues de ton téléphone remplacent la séance prévue. En cardio, on garde le plus élevé des pas ou de la séance pour ne pas compter deux fois une course. Pour les jours passés, si ta montre a transmis tes calories actives, on utilise cette mesure.</p>
-    <p class="small soft">À cette dépense, on ajoute l'écart lié à ton objectif : −500 kcal pour perdre, −300 en douceur, 0 pour maintenir, +300 pour prendre du muscle. L'objectif ne descend jamais sous 1 200 kcal (femme) ou 1 500 kcal (homme), ni sous 115 % de ton métabolisme de base. Protéines : 1,8 g/kg (1,6 pour maintenir), lipides : 30 % des calories, glucides : le reste.</p>
-    <p class="small soft">Les calories des repas sont des ordres de grandeur estimés par l'IA. Pour un objectif précis, demande l'avis d'un·e diététicien·ne.</p>
-  </details></div>
+  <div class="card"><h2><svg><use href="#i-help"/></svg>Comment ton objectif est calculé</h2><p class="soft small">Chaque étape, avec tes propres chiffres.</p><button class="btn sm" data-go="guide">Voir le calcul</button></div>
   <div class="card"><h2>Mes données</h2><p class="soft small" id="syncStatus"></p>
     <div class="row"><a class="btn sm" href="/api/nutrition/backup" download>Sauvegarder</a><button class="btn sm" id="bRestore">Restaurer</button><button class="btn sm" onclick="exportExcel()">Exporter en Excel</button></div>
     <div class="err" id="dataErr"></div></div>
