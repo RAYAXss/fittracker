@@ -58,7 +58,7 @@ def write_doc(kind, key=None):
 
 @bp.get("/api/nutrition/backup")
 def backup():
-    r = jsonify(store.load())
+    r = jsonify({**store.load(), "entrainement": store.training()})
     r.headers["Content-Disposition"] = "attachment; filename=fittracker_nutrition.json"
     return r
 
@@ -67,7 +67,7 @@ def backup():
 def restore():
     """Restaure une sauvegarde. Les jours présents sont remplacés, les autres conservés."""
     body = request.get_json(silent=True)
-    if not isinstance(body, dict) or not any(body.get(k) for k in store.EMPTY):
+    if not isinstance(body, dict) or not any(body.get(k) for k in (*store.EMPTY, "entrainement")):
         return err("bad_request", 400, "Ce fichier n'est pas une sauvegarde FitTracker.")
     for k in store.EMPTY:
         if body.get(k) is not None and not isinstance(body[k], dict):
@@ -75,6 +75,12 @@ def restore():
     for k in (*BY_DATE, "sante"):
         if any(not DATE_RE.fullmatch(d) or not isinstance(v, dict) for d, v in (body.get(k) or {}).items()):
             return err("bad_request", 400, f"Section « {k} » invalide.")
+    tr = body.get("entrainement") or {}
+    if not isinstance(tr, dict) or any(
+            not isinstance(l, list) or any(not isinstance(x, dict) or not isinstance(x.get("id"), str) for x in l)
+            for l in (tr.get(k) or [] for k in store.TRAINING)):
+        return err("bad_request", 400, "Section « entrainement » invalide.")
+    store.merge_training(tr)
     with store.edit() as data:
         for k in SINGLE:
             if body.get(k):
@@ -113,10 +119,15 @@ def ai_config_save():
     if not isinstance(body, dict) or any(not isinstance(body.get(k, ""), str) for k in ("fournisseur", "cle", "modele")):
         return err("bad_request", 400)
     try:
-        ai.save(body.get("fournisseur"), body["cle"].strip() if "cle" in body else None, body.get("modele"))
+        ai.save(body.get("fournisseur"), body.get("cle"), body.get("modele"))
     except ai.AIError as e:
         return ai_error(e)
-    return jsonify(ai.status())
+    return jsonify({**ai.status(), "test": ai.test()})
+
+
+@bp.post("/api/ai/test")
+def ai_test():
+    return jsonify(ai.test())
 
 
 @bp.delete("/api/ai/config/<provider>")

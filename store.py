@@ -50,6 +50,23 @@ def edit():
         _write("nutrition.json", data)
 
 
+TRAINING = ("exercises", "programs", "logs")
+
+
+def training():
+    with LOCK:
+        return {k: _read(f"{k}.json", []) for k in TRAINING}
+
+
+def merge_training(new):
+    """Ajoute ou remplace par identifiant ; rien n'est supprimé."""
+    with LOCK:
+        for k in TRAINING:
+            if new.get(k):
+                merged = {x["id"]: x for x in (*_read(f"{k}.json", []), *new[k])}
+                _write(f"{k}.json", list(merged.values()))
+
+
 def config():
     with LOCK:
         return _read("config.json", {})

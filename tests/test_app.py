@@ -86,7 +86,7 @@ def google(monkeypatch):
     """Faux serveur Google : retient les requêtes, répond avec `reply`."""
     calls, reply = [], {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "réflexion", "thought": True}, {"text": '{"kcal": 1}'}]}}]}
 
-    def fake(req, timeout):
+    def fake(req, timeout, context):
         calls.append(req)
         if req.get_header("X-goog-api-key") != "cle-google-1234":
             raise ai.urllib.error.HTTPError(req.full_url, 400, "", {}, io.BytesIO(b'{"error": {"details": [{"reason": "API_KEY_INVALID"}]}}'))
@@ -100,7 +100,7 @@ def test_google_key_saved_from_app(c, google):
     r = c.put("/api/ai/config", json={"fournisseur": "google", "cle": " cle-google-1234 "})
     assert r.status_code == 200 and r.json["actif"] == "google" and r.json["fournisseurs"]["google"]["fin"] == "1234"
     assert [m["id"] for m in c.get("/api/ai/models/google").json] == ["gemini-flash-latest"]
-    assert c.post("/api/ai", json={"prompt": "x", "images": ["AAAA"]}).json == {"text": '{"kcal": 1}', "truncated": False}
+    assert c.post("/api/ai", json={"prompt": "x", "images": ["AAAA"]}).json == {"text": '{"kcal": 1}', "truncated": False, "modele": "gemini-flash-latest"}
     body = ai.json.loads(google.calls[-1].data)
     assert body["contents"][0]["parts"] == [{"inlineData": {"mimeType": "image/jpeg", "data": "AAAA"}}, {"text": "x"}]
     # la clé ne ressort par aucune route ni dans une adresse

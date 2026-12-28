@@ -7,23 +7,33 @@
 
   <div id="weekBanner" class="banner hide" role="status"><b>C'est le jour des courses 🛒</b><span class="soft small" id="weekBannerTxt">Compose ta semaine et reçois ta liste de courses par mail.</span><div class="row" style="margin-top:10px"><button class="btn main sm" id="weekBannerGo">Composer et envoyer</button><button class="btn sm" id="weekBannerLater">Plus tard</button></div></div>
 
-  <div class="cols">
-  <div class="card big">
+  <p class="dphrase" id="dPhrase" role="status"></p>
+
+  <div class="resume">
+  <div class="card big" id="cardResume">
+    <div class="rtete">
     <div class="ringbox"><svg id="ring" viewBox="0 0 240 240" role="img" aria-label="Anneau du jour"></svg>
-      <div class="ringc"><div class="num" id="rNum">0</div><div class="lbl" id="rLbl">kcal restantes</div><button id="rPas" aria-label="Voir mes pas"><span class="live"></span><span id="rPasTxt">0 pas</span></button></div>
+      <div class="ringc"><div class="num" id="rNum">0</div><div class="lbl" id="rLbl">kcal restantes</div></div>
     </div>
-    <div class="legend" id="legend"></div>
-    <p class="soft small" id="noProfil" style="text-align:center" hidden>Remplis ton profil (onglet Profil) pour calculer ton objectif du jour.</p>
-    <div class="trio"><div><div class="num" id="tObj">–</div><span>objectif</span></div><div><div class="num" id="tEat">0</div><span>mangé</span></div><div><div class="num" id="tBurn">–</div><span>dépensé</span></div></div>
-    <button class="lien" data-go="guide">D'où viennent ces chiffres ?</button>
+    <div class="trio"><div><span>Objectif</span><b class="num" id="tObj">–</b></div><div><span>Mangé</span><b class="num" id="tEat">0</b></div><div><span>Dépensé</span><b class="num" id="tBurn">–</b></div><button id="rPas" aria-label="Voir mes pas"><span id="rPasTxt">0 pas</span></button></div>
+    </div>
+    <p class="soft small" id="noProfil" style="text-align:center" hidden>Remplis ton profil pour calculer ton objectif du jour.</p>
     <div id="macros"></div>
-    <button class="btn main wide" id="addMealBig" style="margin-top:10px"><svg><use href="#i-plus"/></svg>Ajouter un repas</button>
+    <button class="btn main wide" id="addMealBig" style="margin-top:14px"><svg><use href="#i-plus"/></svg>Ajouter un repas</button>
+    <button class="lien" data-go="guide">D'où viennent ces chiffres ?</button>
   </div>
 
-  <div class="card" id="cardToday"><h2><svg><use href="#i-list"/></svg>Au programme</h2><div id="todayBox"></div></div>
+  <div class="card" id="cardToday"><h2>Au programme</h2><div id="todayBox"></div></div>
+  </div>
 
-  <div class="card" id="cardEat">
-    <h2><svg><use href="#i-pen"/></svg>Qu'as-tu mangé ?</h2>
+  <div class="cols">
+  <div class="card">
+    <h2><svg><use href="#i-bowl"/></svg>Mes repas</h2>
+    <div id="mealList"></div>
+  </div>
+
+  <details class="card pli" id="cardEat">
+    <summary><h2><svg><use href="#i-pen"/></svg>Noter un repas</h2></summary>
     <textarea id="mealTxt" placeholder="Ex. : bol de riz basmati, poulet curry, salade verte, un yaourt grec nature" aria-label="Description du repas"></textarea>
     <div class="thumb hide" id="thumb"><img id="thumbImg" alt="Photo du repas"><button class="btn sm" id="rmPhoto">Retirer la photo</button></div>
     <div class="row" style="margin-top:10px">
@@ -45,18 +55,18 @@
     </details>
     <div id="estBox" class="est hide"></div>
     <div id="recentBox" class="hide" style="margin-top:12px"><div class="soft small">Repas récents</div><div class="recent" id="recent"></div></div>
-  </div>
+  </details>
 
-  <div class="card" id="cardIdeas">
-    <h2><svg><use href="#i-idea"/></svg>Idées de repas</h2>
+  <details class="card pli" id="cardIdeas">
+    <summary><h2><svg><use href="#i-idea"/></svg>Idées de repas</h2></summary>
     <div class="row"><label class="soft small" for="ideaMoment">Pour le</label><select id="ideaMoment" style="flex:1"></select></div>
     <div class="row" style="margin-top:10px"><button class="btn main" id="bIdeas" style="flex:1">Trouver des idées</button><button class="chip" id="bExclIdeas">Je ne mange pas · <span class="exclN">0</span></button></div>
     <div class="err" id="ideaErr"></div>
     <div id="ideas"></div>
-  </div>
+  </details>
 
-  <div class="card" id="cardAct">
-    <h2><svg><use href="#i-trend"/></svg>Activité</h2>
+  <details class="card pli" id="cardAct">
+    <summary><h2><svg><use href="#i-trend"/></svg>Pas et activité</h2></summary>
     <label class="f" for="pasIn">Pas</label>
     <input type="number" inputmode="numeric" id="pasIn" placeholder="Rempli par ton téléphone, ou à la main" min="0">
     <label class="f">Séance</label>
@@ -69,19 +79,14 @@
     <div class="done-list" id="doneList"></div>
     <p class="soft small" id="depTxt"></p>
     <button class="btn wide" id="goWorkout"><svg><use href="#i-dumb"/></svg>Démarrer une séance</button>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2><svg><use href="#i-bowl"/></svg>Mes repas</h2>
-    <div id="mealList"></div>
-  </div>
-
-  <div class="card bilan">
-    <h2><svg><use href="#i-day"/></svg>Bilan du soir</h2>
+  <details class="card pli bilan">
+    <summary><h2><svg><use href="#i-day"/></svg>Bilan du soir</h2></summary>
     <button class="btn main wide" id="bBilan">Faire mon bilan</button>
     <div class="err" id="bilanErr"></div>
     <div id="bilanBox"></div>
-  </div>
+  </details>
 </div>
 </section>
 
@@ -105,7 +110,7 @@
       <div id="budgetBox" style="margin-top:12px"></div>
       <div id="coursesBox"></div>
       <p class="soft small" id="cPlacard"></p>
-      <div class="row" style="margin-top:14px"><button class="btn sm" id="cCopy">Copier ce qu'il reste</button><button class="btn sm" id="cUncheck">Tout décocher</button><button class="btn sm" id="cMail"><svg><use href="#i-mail"/></svg>Envoyer par mail</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn sm" id="cCopy">Copier ce qu'il reste</button><button class="btn sm" id="cUncheck">Tout décocher</button><button class="btn sm sans-local" id="cMail"><svg><use href="#i-mail"/></svg>Envoyer par mail</button></div>
       <div class="err" id="mailErr"></div>
     </div>
   </div>
@@ -130,7 +135,7 @@
       <div class="full hide" id="wKcalBox"><label class="f" for="wKcal">Calories par jour et par personne</label><input type="number" inputmode="numeric" id="wKcal" min="1000" max="5000" step="50" placeholder="2000"></div>
       <div class="full"><label class="f">La semaine commence</label><div class="seg" id="wStartSeg" role="group" aria-label="Début"><button data-v="auj">Aujourd'hui</button><button data-v="lundi">Lundi prochain</button></div></div>
     </div>
-    <details style="margin-top:12px" id="mailDet"><summary><svg class="ico"><use href="#i-mail"/></svg>Recevoir la liste par mail</summary>
+    <details style="margin-top:12px" id="mailDet" class="sans-local"><summary><svg class="ico"><use href="#i-mail"/></svg>Recevoir la liste par mail</summary>
       <label class="f" for="wEmail">Ton adresse e-mail</label><input type="email" id="wEmail" placeholder="toi@exemple.fr" autocomplete="email">
       <label class="f" for="wJour">Jour des courses</label><select id="wJour"></select>
       <label class="toggle"><input type="checkbox" id="wAuto"><span>Chaque semaine, ce jour-là, composer la semaine et m'envoyer la liste</span></label>
@@ -175,7 +180,7 @@
 </section>
 
 <section class="page atlas" id="page-profil" aria-label="Profil">
-  <h1 style="font-size:22px">Profil et santé</h1>
+  <div class="entete"><h1 class="gtitle">Profil et réglages</h1><button class="btn sm" id="bAccueil">Refaire le questionnaire</button></div>
   <div class="cols" style="margin-top:14px">
   <div class="card">
     <label class="f">Sexe</label>
@@ -187,26 +192,40 @@
     <label class="f" for="pPoids">Poids (kg)</label><input type="number" inputmode="decimal" step="0.1" id="pPoids" min="30" max="250">
     <label class="f" for="pObj">Objectif</label>
     <select id="pObj"><option value="-500">Perdre du poids ≈ −0,5 kg/sem.</option><option value="-300">Perdre en douceur ≈ −0,3 kg/sem.</option><option value="0">Maintenir</option><option value="300">Prendre du muscle ≈ +0,3 kg/sem.</option></select>
-    <label class="f" for="pPrefs">Préférences alimentaires</label>
+    <label class="f" for="pPrefs">Autres préférences, pour les menus de l'IA</label>
     <textarea id="pPrefs" maxlength="300" placeholder="Ex. : j'adore les épices, peu de lactose, plats rapides le midi…"></textarea>
     <button class="btn main wide" id="bProfil" style="margin-top:12px">Enregistrer le profil</button>
     <div class="err" id="profilErr"></div>
   </div>
   <div class="card"><h2>Mes goûts</h2><p class="soft small" id="goutsTxt"></p><button class="btn sm" id="bExclProfil">Ce que je ne mange pas</button></div>
+  <div class="card" id="cardRappels"><h2><svg><use href="#i-clock"/></svg>Rappels</h2>
+    <div class="avec-natif">
+      <label class="toggle"><input type="checkbox" id="rapSeance"><span>Ma séance du jour</span></label><input type="time" id="rapHeure" aria-label="Heure de la séance">
+      <label class="toggle"><input type="checkbox" id="rapRepas"><span>Noter mes repas, à 8 h, 13 h et 20 h</span></label>
+      <label class="toggle"><input type="checkbox" id="rapCourses"><span>Mes courses, la veille de la nouvelle semaine</span></label>
+      <label class="toggle"><input type="checkbox" id="rapPesee"><span>Me peser, le lundi à 7 h 30</span></label>
+      <div class="err" id="rapErr" role="alert"></div></div>
+    <p class="soft small sans-natif" style="margin:0">Les rappels arrivent sur ton téléphone avec l'app iPhone ou Android. Un navigateur ne peut pas t'avertir quand il est fermé.</p>
+  </div>
+  <div class="card avec-natif" id="cardSanteTel"><h2><svg><use href="#i-heart"/></svg><span class="santeNom">Santé</span></h2>
+    <p class="soft small" id="santeEtat">Tes pas, tes séances, ton poids et ton sommeil se remplissent tout seuls. L'app lit ces données, sans rien y écrire.</p>
+    <button class="btn main wide" id="bSante">Connecter</button><div class="err" id="santeErr" role="alert"></div>
+  </div>
   <div class="card" id="cardReperes"><h2><svg><use href="#i-heart"/></svg>Mes repères</h2><div id="reperes"></div></div>
-  <div class="card" id="cardIA"><h2><svg><use href="#i-idea"/></svg>Intelligence artificielle</h2>
+  <details class="card pli" id="cardIA"><summary><h2><svg><use href="#i-idea"/></svg>Intelligence artificielle</h2></summary>
     <p class="soft small">Facultative. Elle estime tes repas, même en photo, et propose des menus variés. Choisis le service dont tu as une clé.</p>
     <div class="seg" id="iaSeg" role="group" aria-label="Service d'IA"><button data-v="google">Google Gemini</button><button data-v="claude">Claude</button></div>
     <p class="small" id="iaEtat" role="status"></p>
     <form id="iaForm"><label class="f" for="iaCle" id="iaCleLbl">Clé API</label>
     <div class="copyl"><input type="password" id="iaCle" autocomplete="off" spellcheck="false" placeholder="Colle ta clé ici"><button class="btn main sm" id="iaSave">Enregistrer</button></div></form>
     <div class="err" id="iaErr" role="alert"></div>
+    <p class="ok-msg small" id="iaOk" role="status"></p>
     <p class="small"><a id="iaLien" class="lien-a" target="_blank" rel="noopener"></a></p>
     <div id="iaModBox" class="hide"><label class="f" for="iaModele">Modèle</label><select id="iaModele"></select></div>
-    <div class="row" style="margin-top:12px"><button class="btn sm" id="iaUtiliser"></button><button class="btn sm" id="iaRetirer">Retirer la clé</button></div>
-    <p class="soft small" style="margin-bottom:0">La clé reste sur ton serveur FitTracker. Tes descriptions de repas, tes photos et tes objectifs sont envoyés au service choisi. L'usage peut être facturé selon ton compte.</p>
-  </div>
-  <div class="card" id="cardConnect"><h2><svg><use href="#i-heart"/></svg>Connecter mon téléphone</h2>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="iaUtiliser"></button><button class="btn sm" id="iaTester">Tester la clé</button><button class="btn sm" id="iaRetirer">Retirer la clé</button></div>
+    <p class="soft small" style="margin-bottom:0">La clé reste <span class="sans-local">sur ton serveur FitTracker</span><span class="avec-local">sur ce téléphone</span>. Tes descriptions de repas, tes photos et tes objectifs sont envoyés au service choisi. L'usage peut être facturé selon ton compte.</p>
+  </details>
+  <details class="card pli sans-local" id="cardConnect"><summary><h2><svg><use href="#i-heart"/></svg>Connecter mon téléphone</h2></summary>
     <p class="soft small" id="hStatus"></p>
     <label class="f" for="hUrl">Adresse d'envoi</label>
     <div class="copyl"><input type="text" id="hUrl" readonly><button class="btn sm" id="hUrlCopy">Copier</button></div>
@@ -229,10 +248,10 @@
       <button class="btn wide" id="hImport">Choisir export.zip</button></details>
     <button class="btn sm" id="hRenew" style="margin-top:8px">Changer de jeton</button>
     <div class="err" id="hErr"></div>
-  </div>
+  </details>
   <div class="card"><h2><svg><use href="#i-help"/></svg>Comment ton objectif est calculé</h2><p class="soft small">Chaque étape, avec tes propres chiffres.</p><button class="btn sm" data-go="guide">Voir le calcul</button></div>
   <div class="card"><h2>Mes données</h2><p class="soft small" id="syncStatus"></p>
-    <div class="row"><a class="btn sm" href="/api/nutrition/backup" download>Sauvegarder</a><button class="btn sm" id="bRestore">Restaurer</button><button class="btn sm" onclick="exportExcel()">Exporter en Excel</button></div>
+    <div class="row"><a class="btn sm" id="bBackup" href="/api/nutrition/backup" download>Sauvegarder</a><button class="btn sm" id="bRestore">Restaurer</button><button class="btn sm" onclick="exportExcel()">Exporter en tableau</button></div>
     <div class="err" id="dataErr"></div></div>
   </div>
 </section>

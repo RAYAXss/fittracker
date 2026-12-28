@@ -1,0 +1,30 @@
+{
+  "appId": "fr.rayaxss.fittracker",
+  "appName": "FitTracker",
+  "webDir": "www",
+  "backgroundColor": "#231b1d",
+  "android": {
+    "backgroundColor": "#231b1d"
+  },
+  "ios": {
+    "backgroundColor": "#231b1d",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_fittracker",
+      "iconColor": "#D93240",
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "banner",
+        "list"
+      ]
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

@@ -34,27 +34,34 @@ function localDay() {
 
 // ── NAVIGATION ─────────────────────────────────────────────────
 
-const SPORT_PAGES = ['semaine','workout','dashboard','programs','exercises','records','history'];
+// Sport : trois rubriques, avec leurs pages. Une rubrique d'une seule page n'a pas de second niveau.
+const SPORT = {
+  semaine:   { semaine: '' , workout: '' },
+  dashboard: { dashboard: 'Graphiques', records: 'Records', history: 'Historique' },
+  programs:  { programs: 'Mes programmes', exercises: 'Exercices' },
+};
 
 function showPage(page) {
+  const rub = Object.keys(SPORT).find(r => page in SPORT[r]), isSport = !!rub;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
   document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
 
   document.getElementById('page-' + page).classList.add('active');
 
-  const sideLink = document.querySelector(`.nav-link[data-page="${page}"]`);
+  const sideLink = document.querySelector(`.nav-link[data-page="${isSport ? 'semaine' : page}"]`);
   if (sideLink) sideLink.classList.add('active');
 
-  const isSport = SPORT_PAGES.includes(page);
   const bnavBtn = document.querySelector(`.bnav-item[data-page="${isSport ? 'semaine' : page}"]`);
   if (bnavBtn) bnavBtn.classList.add('active');
 
   document.querySelectorAll('.topbar-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   const subnav = document.getElementById('subnav');
   subnav.classList.toggle('hidden', !isSport);
-  subnav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-  if (isSport) subnav.querySelector('.active').scrollIntoView({ inline: 'center', block: 'nearest' });
+  subnav.querySelectorAll('button').forEach(b => { b.classList.toggle('active', b.dataset.page === rub); b.onclick = () => showPage(b.dataset.page); });
+  const sub2 = document.getElementById('subnav2'), pages = isSport ? Object.entries(SPORT[rub]).filter(([, t]) => t) : [];
+  sub2.classList.toggle('hidden', !pages.length);
+  sub2.innerHTML = pages.map(([p, t]) => `<button class="${p === page ? 'active' : ''}" onclick="showPage('${p}')">${t}</button>`).join('');
 
   // Scroll to top on mobile page change
   document.querySelector('.main-content').scrollTo(0, 0);
@@ -555,10 +562,9 @@ function catLabel(cat) {
 }
 
 function fmtVol(v) {
-  if (!v) return '0 kg';
-  if (v >= 1000000) return Math.round(v/1000)/1000 + 't';
-  if (v >= 1000)    return Math.round(v/100)/10 + 't';
-  return Math.round(v) + ' kg';
+  v = v || 0;
+  const n = (x, d) => x.toLocaleString('fr-FR', { maximumFractionDigits: d });
+  return v >= 1000 ? n(v / 1000, 1) + ' t' : n(v, 0) + ' kg';
 }
 
 let toastTimer;
@@ -572,6 +578,7 @@ function toast(msg, type='success') {
 }
 
 function exportExcel() {
+  if (window.FT_FICHIERS) return window.FT_FICHIERS.tableau();
   toast('Export en cours...');
   window.location.href = '/api/export/excel';
 }

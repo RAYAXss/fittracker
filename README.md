@@ -11,12 +11,21 @@ cp .env.example .env
 python app.py
 ```
 
-Ouvre ensuite http://localhost:5000 et commence par **Profil et santé** : âge, taille, poids et objectif
+Ouvre ensuite http://localhost:5000 et commence par **Profil** : âge, taille, poids et objectif
 alimentent tous les calculs.
+
+## App iPhone et Android
+
+Le dossier `mobile/` contient l'app pour téléphone. Elle est gratuite à utiliser et n'a pas besoin de serveur : tout est calculé et
+gardé sur l'appareil. Elle ajoute les rappels et la lecture d'Apple Santé ou de Health Connect. Installation, essai et
+publication : [`mobile/README.md`](mobile/README.md).
 
 ## Au quotidien
 
-1. **Profil et santé** : renseigne ton corps et ton but, connecte ton téléphone.
+Au premier lancement, un questionnaire de six étapes règle le profil, le programme et les goûts, puis compose la première semaine.
+Tu peux le refaire dans **Profil**.
+
+1. **Profil** : renseigne ton corps et ton but, connecte ton téléphone.
 2. **Ma journée** : note tes repas et tes pas ; le cadran indique les calories restantes.
 3. **Ma semaine** : choisis un programme. Il prévoit une séance par jour, en salle ou à la maison ; les programmes plus
    courts sont complétés par du cardio doux ou de la mobilité. Ouvre la séance du jour et valide tes séries.
@@ -46,7 +55,7 @@ Une séance enregistrée s'ajoute seule à la dépense du jour. Ces valeurs sont
 ## Options (fichier `.env`)
 
 - **IA** (estimation d'un repas, idées, menus, liste de courses, bilans), avec **Google Gemini** ou **Claude** : colle ta clé
-  dans l'app, **Profil et santé → Intelligence artificielle**. Elle est vérifiée, puis gardée en clair dans `data/config.json`
+  dans l'app, **Profil → Intelligence artificielle**. Elle est vérifiée, puis gardée en clair dans `data/config.json`
   (non versionné) et jamais réaffichée. Tu peux aussi définir `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`. L'usage peut être facturé
   selon ton compte. Sans clé, tu saisis les calories à la main, et les
   menus et la liste de courses viennent des plats de base (`static/js/menus-base.js`, prix indicatifs à ajuster).
@@ -58,7 +67,7 @@ Une séance enregistrée s'ajoute seule à la dépense du jour. Ces valeurs sont
 ## Données de santé
 
 Une page web ne peut pas lire directement Apple Santé ou Health Connect : seule une app native le peut.
-C'est donc le téléphone qui envoie ses données à FitTracker. Trois possibilités, détaillées dans **Profil et santé** :
+C'est donc le téléphone qui envoie ses données à FitTracker. Trois possibilités, détaillées dans **Profil** :
 
 1. **Envoi automatique** : Raccourcis sur iPhone, ou une app d'automatisation sur Android.
 
@@ -75,6 +84,6 @@ C'est donc le téléphone qui envoie ses données à FitTracker. Trois possibili
 ## Fichiers
 
 `app.py` entraînement et graphiques · `training.py` calculs de charge · `nutrition.py` repas, e-mail · `ai.py` Gemini et Claude ·
-`health.py` formats de santé · `store.py` stockage · `static/js/atlas.js` interface nutrition
+`health.py` formats de santé · `store.py` stockage · `static/js/local.js` moteur sans serveur (app mobile) · `static/js/atlas.js` interface nutrition
 
 Tes données personnelles restent dans `data/` et ne sont pas versionnées. Tests : `pip install pytest && pytest`.

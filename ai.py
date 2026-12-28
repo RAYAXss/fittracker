@@ -3,6 +3,8 @@
 import json
 import os
 import re
+import ssl
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,6 +16,9 @@ PROVIDERS = ("google", "claude")
 DEFAULT_MODEL = {"google": "gemini-flash-latest", "claude": "claude-opus-5-6"}
 MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 MAX_TOKENS = 16000
+# Si le modèle choisi est saturé, retiré ou sans quota gratuit, on essaie les suivants.
+GOOGLE_SECOURS = ("gemini-flash-latest", "gemini-flash-lite-latest")
+TEST = 'Réponds uniquement par ce JSON : {"ok": true}'
 
 
 class AIError(Exception):
@@ -67,6 +72,19 @@ def status():
         "fin": (saved.get(p) or "")[-4:], "modele": model_for(p)} for p in PROVIDERS}}
 
 
+def clean_key(key):
+    """Retire ce qu'un copier-coller ajoute : espaces, retours à la ligne, guillemets, caractères invisibles."""
+    return re.sub(r"[\s\u200b-\u200d\u2060\ufeff\"'«»]", "", key)
+
+
+def test():
+    """Vraie demande au service actif : seul moyen de savoir si la clé répond, et avec quel modèle."""
+    try:
+        return {"ok": True, "modele": ask(TEST)["modele"]}
+    except AIError as e:
+        return {"ok": False, "error": e.code, "message": e.message}
+
+
 def save(provider, key=None, model=None):
     """Vérifie la clé auprès du fournisseur avant de l'enregistrer."""
     if provider not in PROVIDERS:
@@ -74,6 +92,7 @@ def save(provider, key=None, model=None):
     if model is not None and not MODEL_RE.fullmatch(model):
         raise AIError("bad_request", "Nom de modèle invalide.")
     if key is not None:
+        key = clean_key(key)
         if not re.fullmatch(r"[\x21-\x7e]{10,400}", key):
             raise AIError("bad_key", "Cette clé n'a pas le bon format.")
         names = [m["id"] for m in models(provider, key)]
@@ -100,33 +119,60 @@ def forget(provider):
 
 # ── Google (API REST generativelanguage v1beta) ───────────────────────────
 
+def _google_reason(status, detail):
+    """Traduit l'erreur de Google en cause utile. L'ordre compte : une clé bloquée répond aussi 403."""
+    raw = json.dumps(detail).lower()
+    if "api_key_invalid" in raw or "api key not valid" in raw or status == 401:
+        return "not_granted"
+    if "leaked" in raw:
+        return "key_leaked"
+    if "service_disabled" in raw or "has not been used in project" in raw:
+        return "api_disabled"
+    if "_blocked" in raw or "are blocked" in raw:
+        return "key_restricted"
+    if "location is not supported" in raw:
+        return "region"
+    if status == 429:
+        return "no_quota" if re.search(r"limit: 0\b", raw) else "rate_limited"
+    if status == 403:
+        return "not_granted"
+    if status == 404:
+        return "bad_model"
+    return "overloaded" if status >= 500 else "bad_request_ai" if status == 400 else "fail"
+
+
+def _ssl():
+    """Python installé depuis python.org sur Mac n'a pas de certificats : on prend ceux de certifi."""
+    ctx = ssl.create_default_context()
+    if not ctx.cert_store_stats()["x509_ca"]:
+        try:
+            import certifi
+            ctx.load_verify_locations(certifi.where())
+        except ImportError:
+            pass
+    return ctx
+
+
 def _google(path, key, body=None, timeout=85):
     base = os.environ.get("GOOGLE_GEMINI_BASE_URL") or "https://generativelanguage.googleapis.com"
     req = urllib.request.Request(  # clé en en-tête, pour qu'elle n'apparaisse dans aucune adresse
         f"{base}/v1beta/{path}", data=None if body is None else json.dumps(body).encode(),
         headers={"x-goog-api-key": key, "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl()) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         try:
             detail = json.load(e).get("error") or {}
         except (ValueError, AttributeError):
             detail = {}
-        message = str(detail.get("message") or "")[:300]
-        if e.code in (401, 403) or "API_KEY_INVALID" in json.dumps(detail):
-            raise AIError("not_granted", message)
-        if e.code == 429:
-            raise AIError("rate_limited", message)
-        if e.code == 404:
-            raise AIError("bad_model", message)
-        raise AIError("fail", message)
+        raise AIError(_google_reason(e.code, detail), f"{detail.get('message') or 'Sans détail'} (HTTP {e.code})"[:300])
     except TimeoutError:
         raise AIError("timeout")
     except urllib.error.URLError as e:
-        raise AIError("timeout" if isinstance(e.reason, TimeoutError) else "unreachable")
-    except (OSError, ValueError):
-        raise AIError("unreachable")
+        raise AIError("timeout" if isinstance(e.reason, TimeoutError) else "unreachable", str(e.reason)[:300])
+    except (OSError, ValueError) as e:
+        raise AIError("unreachable", str(e)[:300])
 
 
 def _google_models(key):
@@ -144,17 +190,41 @@ def _google_models(key):
     return out
 
 
+def _google_answer(model, contents, left):
+    """Une réponse JSON. Les réglages refusés par certains modèles sont retirés au second essai."""
+    for config in ({"responseMimeType": "application/json", "thinkingConfig": {"thinkingLevel": "LOW"}}, {}):
+        try:
+            return _google(f"models/{model}:generateContent", key_for("google"),
+                           {"contents": contents, "generationConfig": config}, timeout=left())
+        except AIError as e:
+            if e.code != "bad_request_ai" or not config:
+                raise
+
+
 def _ask_google(prompt, images):
-    parts = [{"inlineData": {"mimeType": "image/jpeg", "data": i}} for i in images] + [{"text": prompt}]
-    d = _google(f"models/{model_for('google')}:generateContent", key_for("google"), {
-        "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {"responseMimeType": "application/json"}})
-    cand = (d.get("candidates") or [{}])[0]
-    text = "".join(p.get("text", "") for p in (cand.get("content") or {}).get("parts") or [] if not p.get("thought"))
-    truncated = cand.get("finishReason") == "MAX_TOKENS"
-    if not text and not truncated:
-        raise AIError("refused")
-    return {"text": text, "truncated": truncated}
+    contents = [{"role": "user", "parts": [{"inlineData": {"mimeType": "image/jpeg", "data": i}} for i in images]
+                 + [{"text": prompt}]}]
+    end, first = time.monotonic() + 85, None
+    chosen = model_for("google")
+    for model in dict.fromkeys((chosen, *GOOGLE_SECOURS)):
+        for attempt in range(2):
+            try:
+                d = _google_answer(model, contents, lambda: max(5, end - time.monotonic()))
+            except AIError as e:
+                first = first or e
+                if e.code == "overloaded" and not attempt and time.monotonic() < end - 20:
+                    time.sleep(1.5)
+                    continue
+                if e.code in ("overloaded", "rate_limited", "no_quota", "bad_model") and time.monotonic() < end - 10:
+                    break  # modèle suivant
+                raise first
+            cand = (d.get("candidates") or [{}])[0]
+            text = "".join(p.get("text", "") for p in (cand.get("content") or {}).get("parts") or [] if not p.get("thought"))
+            truncated = cand.get("finishReason") == "MAX_TOKENS"
+            if not text and not truncated:
+                raise AIError("refused", str(cand.get("finishReason") or (d.get("promptFeedback") or {}).get("blockReason") or ""))
+            return {"text": text, "truncated": truncated, "modele": model}
+    raise first
 
 
 # ── Claude (SDK officiel) ─────────────────────────────────────────────────
@@ -194,7 +264,8 @@ def _ask_claude(prompt, images):
         messages=[{"role": "user", "content": content}], **kw), key_for("claude"))
     if r.stop_reason == "refusal":
         raise AIError("refused")
-    return {"text": "".join(b.text for b in r.content if b.type == "text"), "truncated": r.stop_reason == "max_tokens"}
+    return {"text": "".join(b.text for b in r.content if b.type == "text"), "truncated": r.stop_reason == "max_tokens",
+            "modele": model}
 
 
 # ── Points d'entrée ───────────────────────────────────────────────────────

@@ -1,0 +1,67 @@
+# Fabrique l'app Android et l'app iPhone, les lance dans un simulateur et garde une capture d'écran.
+name: App mobile
+on:
+  workflow_dispatch:
+  push:
+    paths: ['mobile/**', 'static/**', 'templates/**', 'data/**', '.github/workflows/mobile.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci && npm run sync
+      - run: chmod +x gradlew && ./gradlew assembleDebug --console=plain
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with: { name: FitTracker-Android, path: mobile/android/app/build/outputs/apk/debug/app-debug.apk }
+      - name: Lancer dans un émulateur
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | sdkmanager "emulator" "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo no | avdmanager create avd -n essai -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emulateur.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -W -n fr.rayaxss.fittracker/.MainActivity
+          sleep 20
+          adb exec-out screencap -p > android.png
+          adb logcat -d | grep -iE "FATAL|Capacitor/Console|AndroidRuntime" | tail -40 || true
+          adb shell pidof fr.rayaxss.fittracker
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capture-android, path: mobile/android.png, if-no-files-found: ignore }
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci && npm run sync
+      - run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+        working-directory: mobile/ios/App
+      - name: Lancer dans un simulateur
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if 'iOS' in r for d in l if 'iPhone' in d['name']))")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" fr.rayaxss.fittracker
+          sleep 25
+          xcrun simctl io "$ID" screenshot iphone.png
+          xcrun simctl spawn "$ID" launchctl list | grep fr.rayaxss.fittracker
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capture-iphone, path: mobile/iphone.png, if-no-files-found: ignore }

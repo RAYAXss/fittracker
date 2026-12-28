@@ -55,3 +55,7 @@ htmlcov/
 data/nutrition.json
 data/config.json
 data/*.tmp
+
+# ── App mobile ─────────────────────────────────────────
+mobile/node_modules/
+mobile/www/

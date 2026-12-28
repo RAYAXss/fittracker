@@ -126,7 +126,7 @@ body {
 .topbar-btn { border: 0; }
 .topbar-btn.active { color: var(--accent-red); box-shadow: var(--in); }
 .topbar-btn svg { width: 20px; height: 20px; }
-.subnav { display: none; gap: 12px; overflow-x: auto; margin: -8px -14px 8px; padding: 8px 14px 12px; scrollbar-width: none; }
+.subnav { display: flex; gap: 12px; overflow-x: auto; margin: -8px -14px 8px; padding: 8px 14px 12px; scrollbar-width: none; }
 .subnav::-webkit-scrollbar { display: none; }
 .subnav button {
   flex: none; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 0; box-shadow: var(--up-sm);
@@ -601,3 +601,9 @@ body {
   .exercises-grid { grid-template-columns: 1fr; }
   .records-grid   { grid-template-columns: 1fr; }
 }
+
+/* Second niveau de navigation du sport */
+.subnav.hidden { display: none !important; }
+.subnav.fin { margin-top: -10px; gap: 4px; }
+.subnav.fin button { box-shadow: none; background: none; min-height: 40px; padding: 0 10px; text-decoration: none; }
+.subnav.fin button.active { color: var(--accent-red); box-shadow: inset 0 -2px 0 var(--accent-red); border-radius: 0; }
