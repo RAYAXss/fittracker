@@ -103,14 +103,41 @@ async function ask(prompt,{images,timeout=90000}={}){
   }catch(e){if(timedOut)throw AErr('timeout');if(e&&['rate_limited','not_granted','truncated','bad_json','no_sample','timeout'].includes(e.code))throw e;throw AErr(e&&e.code||'fail')}
   finally{clearTimeout(t);setTimeout(()=>enCours--,500)}}
 function aiMsg(e,ctx){const c=e&&e.code;
-  if(c==='no_sample')return ctx==='estim'?"L'estimation a besoin d'une clé API Claude (fichier .env du serveur). En attendant, saisis les calories à la main.":"Cette fonction a besoin d'une clé API Claude (fichier .env du serveur).";
-  if(c==='rate_limited')return "Trop de demandes d'un coup. Réessaie dans une minute.";
-  if(c==='not_granted')return "La clé API Claude est refusée. Vérifie-la dans le fichier .env du serveur.";
-  if(c==='timeout')return 'Claude met trop de temps à répondre. Réessaie dans un instant.';
-  if(c==='truncated')return 'La réponse de Claude est arrivée incomplète. Réessaie.';
+  if(c==='no_sample')return ctx==='estim'?"L'estimation a besoin d'une clé d'IA : ajoute-la dans Profil et santé. En attendant, saisis les calories à la main.":"Cette fonction a besoin d'une clé d'IA : ajoute-la dans Profil et santé.";
+  if(c==='rate_limited')return "La limite de ta clé d'IA est atteinte. Réessaie dans une minute, ou demain si c'est la limite du jour.";
+  if(c==='not_granted')return "Ta clé d'IA est refusée. Vérifie-la dans Profil et santé.";
+  if(c==='bad_model')return "Ce modèle d'IA n'est plus disponible. Choisis-en un autre dans Profil et santé.";
+  if(c==='unreachable')return "Le service d'IA est injoignable. Vérifie la connexion du serveur.";
+  if(c==='refused')return "L'IA n'a pas voulu répondre à cette demande. Reformule-la.";
+  if(c==='timeout')return "L'IA met trop de temps à répondre. Réessaie dans un instant.";
+  if(c==='truncated')return "La réponse de l'IA est arrivée incomplète. Réessaie.";
   if(ctx==='estim')return 'Estimation impossible. Reformule ton repas et réessaie.';
-  if(c==='bad_json')return 'La réponse de Claude est arrivée incomplète. Réessaie.';
+  if(c==='bad_json')return "La réponse de l'IA est arrivée incomplète. Réessaie.";
   return 'Une erreur est survenue. Réessaie.'}
+
+/* --- Réglages de l'IA (Profil) --- */
+const IAS={google:{nom:'Google Gemini',lien:'https://aistudio.google.com/apikey',ou:'Google AI Studio'},claude:{nom:'Claude',lien:'https://platform.claude.com/settings/keys',ou:'Claude Console'}};
+let iaCfg=null,iaVue=null,iaModeles={};
+async function iaAppel(url,method,body){let r;try{r=await fetch(url,{method:method||'GET',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})})}catch(e){throw AErr('serveur')}
+  const d=await r.json().catch(()=>({}));if(!r.ok){const e=AErr(d.error||'fail');e.detail=d.message;throw e}return d}
+const iaErreur=e=>e.code==='serveur'?'Serveur FitTracker injoignable. Réessaie quand il répond.':e.code==='bad_key'?e.detail:e.code==='not_granted'?`${IAS[iaVue].nom} refuse cette clé. Vérifie que tu l'as copiée en entier.`:aiMsg(e);
+async function chargerIA(){try{iaCfg=await iaAppel('/api/ai/config');iaVue=iaVue||iaCfg.actif||'google';renderIA()}catch(e){}}
+function renderIA(){if(!iaCfg)return;const f=iaCfg.fournisseurs[iaVue],n=IAS[iaVue],actif=iaCfg.actif===iaVue;pressSeg('#iaSeg',iaVue);
+  $('#iaEtat').textContent=f.pret?`${actif?`${n.nom} est utilisé par l'app.`:`${n.nom} est prêt, mais l'app utilise ${IAS[iaCfg.actif].nom}.`} ${f.source==='app'?`Clé enregistrée, finissant par ${f.fin}.`:'Clé lue sur le serveur (fichier .env).'}`:`Aucune clé ${n.nom} pour l'instant.`;
+  $('#iaLien').href=n.lien;$('#iaLien').textContent=`Créer une clé sur ${n.ou}`;$('#iaCleLbl').textContent=f.pret?'Remplacer la clé':`Clé API ${n.nom}`;
+  $('#iaUtiliser').classList.toggle('hide',!f.pret||actif);$('#iaUtiliser').textContent=`Utiliser ${n.nom}`;$('#iaRetirer').classList.toggle('hide',f.source!=='app');
+  $('#iaModBox').classList.toggle('hide',!f.pret);if(!f.pret)return;
+  const l=iaModeles[iaVue]||[],tous=l.some(m=>m.id===f.modele)?l:[{id:f.modele,nom:f.modele},...l];
+  $('#iaModele').innerHTML=tous.map(m=>`<option value="${esc(m.id)}"${m.id===f.modele?' selected':''}>${esc(m.nom)}</option>`).join('');
+  if(!iaModeles[iaVue]&&curTab==='profil'){const v=iaVue;iaModeles[v]=[];iaAppel('/api/ai/models/'+v).then(d=>{iaModeles[v]=d;if(iaVue===v)renderIA()}).catch(e=>{if(iaVue===v)$('#iaErr').textContent=iaErreur(e)})}}
+async function iaEnregistrer(body,msg,btn){$('#iaErr').textContent='';const txt=btn&&btn.textContent;if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span> Je vérifie la clé…'}
+  try{iaCfg=await iaAppel('/api/ai/config','PUT',{fournisseur:iaVue,...body});if(body.cle){$('#iaCle').value='';delete iaModeles[iaVue]}renderIA();toast(msg);refresh()}
+  catch(e){$('#iaErr').textContent=iaErreur(e);renderIA()}finally{if(btn){btn.disabled=false;btn.textContent=txt}}}
+$('#iaSeg').onclick=e=>{const b=e.target.closest('button');if(b){iaVue=b.dataset.v;$('#iaErr').textContent='';$('#iaCle').value='';renderIA()}};
+$('#iaForm').onsubmit=e=>{e.preventDefault();const cle=$('#iaCle').value.trim();if(!cle){$('#iaErr').textContent='Colle ta clé dans le champ.';return}iaEnregistrer({cle},`Clé ${IAS[iaVue].nom} enregistrée`,$('#iaSave'))};
+$('#iaUtiliser').onclick=()=>iaEnregistrer({},`${IAS[iaVue].nom} est maintenant utilisé`);
+$('#iaModele').onchange=e=>iaEnregistrer({modele:e.target.value},'Modèle changé');
+$('#iaRetirer').onclick=async()=>{if(!confirm(`Retirer la clé ${IAS[iaVue].nom} de FitTracker ?`))return;try{iaCfg=await iaAppel('/api/ai/config/'+iaVue,'DELETE');delete iaModeles[iaVue];renderIA();toast('Clé retirée');refresh()}catch(e){$('#iaErr').textContent=iaErreur(e)}};
 
 /* ========== Créateurs d'inspiration ========== */
 const INSPI=[
@@ -518,7 +545,7 @@ async function composeWeek(base){$('#menuErr').textContent='';
   for(let i=0;i<7;i++){b.innerHTML=`<span class="spin"></span> Je cuisine… ${i}/7`;let ok=false;
     for(let t=0;t<2&&!ok;t++){try{await genDay(S.menus.jours[i]);ok=true}catch(e){if(e.code==='rate_limited'||e.code==='not_granted'||e.code==='no_sample'){$('#menuErr').textContent=aiMsg(e);t=2}}}
     if(!ok)fails++;menuDay=0;renderMenus()}
-  if(fails===7){S.menus=old;busy=false;$$('[data-compose]').forEach(x=>x.disabled=false);b.textContent='Composer ma semaine';if(!$('#menuErr').textContent)$('#menuErr').textContent='La réponse de Claude est arrivée incomplète. Réessaie.';renderAll();return false}
+  if(fails===7){S.menus=old;busy=false;$$('[data-compose]').forEach(x=>x.disabled=false);b.textContent='Composer ma semaine';if(!$('#menuErr').textContent)$('#menuErr').textContent="La réponse de l'IA est arrivée incomplète. Réessaie.";renderAll();return false}
   if(fails)$('#menuErr').textContent=`${fails} jour${fails>1?'s n\'ont':' n\'a'} pas pu être composé${fails>1?'s':''}. Ouvre-le et touche « Refaire ce jour ».`;
   b.innerHTML='<span class="spin"></span> Je fais la liste de courses…';pushMenus();
   let okC=true;try{await genCourses()}catch(e){okC=false;$('#menuErr').textContent+=(($('#menuErr').textContent?' ':'')+'Liste de courses : '+aiMsg(e))}
@@ -963,5 +990,5 @@ refresh().then(()=>{ready=true;weeklyCheck();readHash()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 window.addEventListener('online',()=>refresh());
 
-window.Atlas={refresh,renderSemaine(){renderSemaine();renderToday()},onPage(p){curTab=p;closeSheet(true);$('#menuErr').textContent='';if(p==='suivi')renderSuivi();if(p==='guide')renderGuide();if(p==='semaine'){for(const x in charges)delete charges[x];apercu='';renderSemaine()}}};
+window.Atlas={refresh,renderSemaine(){renderSemaine();renderToday()},onPage(p){curTab=p;if(p==='profil')chargerIA();closeSheet(true);$('#menuErr').textContent='';if(p==='suivi')renderSuivi();if(p==='guide')renderGuide();if(p==='semaine'){for(const x in charges)delete charges[x];apercu='';renderSemaine()}}};
 })();

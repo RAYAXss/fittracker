@@ -194,6 +194,18 @@
   </div>
   <div class="card"><h2>Mes goûts</h2><p class="soft small" id="goutsTxt"></p><button class="btn sm" id="bExclProfil">Ce que je ne mange pas</button></div>
   <div class="card" id="cardReperes"><h2><svg><use href="#i-heart"/></svg>Mes repères</h2><div id="reperes"></div></div>
+  <div class="card" id="cardIA"><h2><svg><use href="#i-idea"/></svg>Intelligence artificielle</h2>
+    <p class="soft small">Facultative. Elle estime tes repas, même en photo, et propose des menus variés. Choisis le service dont tu as une clé.</p>
+    <div class="seg" id="iaSeg" role="group" aria-label="Service d'IA"><button data-v="google">Google Gemini</button><button data-v="claude">Claude</button></div>
+    <p class="small" id="iaEtat" role="status"></p>
+    <form id="iaForm"><label class="f" for="iaCle" id="iaCleLbl">Clé API</label>
+    <div class="copyl"><input type="password" id="iaCle" autocomplete="off" spellcheck="false" placeholder="Colle ta clé ici"><button class="btn main sm" id="iaSave">Enregistrer</button></div></form>
+    <div class="err" id="iaErr" role="alert"></div>
+    <p class="small"><a id="iaLien" class="lien-a" target="_blank" rel="noopener"></a></p>
+    <div id="iaModBox" class="hide"><label class="f" for="iaModele">Modèle</label><select id="iaModele"></select></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="iaUtiliser"></button><button class="btn sm" id="iaRetirer">Retirer la clé</button></div>
+    <p class="soft small" style="margin-bottom:0">La clé reste sur ton serveur FitTracker. Tes descriptions de repas, tes photos et tes objectifs sont envoyés au service choisi. L'usage peut être facturé selon ton compte.</p>
+  </div>
   <div class="card" id="cardConnect"><h2><svg><use href="#i-heart"/></svg>Connecter mon téléphone</h2>
     <p class="soft small" id="hStatus"></p>
     <label class="f" for="hUrl">Adresse d'envoi</label>

@@ -45,8 +45,10 @@ Une séance enregistrée s'ajoute seule à la dépense du jour. Ces valeurs sont
 
 ## Options (fichier `.env`)
 
-- **IA** (estimation d'un repas, idées, menus, liste de courses, bilans) : `ANTHROPIC_API_KEY`. L'API est
-  payante à l'usage. `FITTRACKER_MODEL=claude-haiku-5-5` réduit fortement le coût. Sans clé, tu saisis les calories à la main, et les
+- **IA** (estimation d'un repas, idées, menus, liste de courses, bilans), avec **Google Gemini** ou **Claude** : colle ta clé
+  dans l'app, **Profil et santé → Intelligence artificielle**. Elle est vérifiée, puis gardée en clair dans `data/config.json`
+  (non versionné) et jamais réaffichée. Tu peux aussi définir `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`. L'usage peut être facturé
+  selon ton compte. Sans clé, tu saisis les calories à la main, et les
   menus et la liste de courses viennent des plats de base (`static/js/menus-base.js`, prix indicatifs à ajuster).
 - **Courses par e-mail** : variables `SMTP_*`. L'envoi hebdomadaire part à l'ouverture de l'app, le jour choisi.
 - **Accès depuis le téléphone** : `HOST=0.0.0.0` et `APP_PASSWORD`, puis `http://ADRESSE-IP-DU-SERVEUR:5000`
@@ -72,7 +74,7 @@ C'est donc le téléphone qui envoie ses données à FitTracker. Trois possibili
 
 ## Fichiers
 
-`app.py` entraînement et graphiques · `training.py` calculs de charge · `nutrition.py` repas, IA, e-mail ·
+`app.py` entraînement et graphiques · `training.py` calculs de charge · `nutrition.py` repas, e-mail · `ai.py` Gemini et Claude ·
 `health.py` formats de santé · `store.py` stockage · `static/js/atlas.js` interface nutrition
 
 Tes données personnelles restent dans `data/` et ne sont pas versionnées. Tests : `pip install pytest && pytest`.

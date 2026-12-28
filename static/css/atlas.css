@@ -247,3 +247,4 @@ a.btn{color:var(--ink);text-decoration:none}
 .auj-liste li:last-child{border:0;padding-bottom:0}
 .auj-liste div{flex:1;min-width:0}.auj-liste b{display:block;line-height:1.3}.auj-liste small{color:var(--soft);font-size:13px}
 .auj-liste .ico{color:var(--accent-red)}
+.lien-a{color:var(--cyan);font-weight:600;text-underline-offset:4px}
