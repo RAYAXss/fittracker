@@ -5,6 +5,8 @@ Il n'y a ni serveur, ni compte, ni coût d'hébergement.
 
 ## Essayer
 
+Il faut [Node.js](https://nodejs.org) 24 ou plus récent.
+
 **Dans un navigateur** (sans rappels ni santé) :
 
 ```bash
