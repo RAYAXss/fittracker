@@ -7,12 +7,13 @@ from datetime import date, timedelta
 from pathlib import Path
 
 os.environ["FITTRACKER_DATA_DIR"] = tempfile.mkdtemp()
-for k in ("APP_PASSWORD", "ANTHROPIC_API_KEY", "SMTP_HOST"):
+for k in ("APP_PASSWORD", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GEMINI_API_KEY", "GOOGLE_API_KEY", "SMTP_HOST"):
     os.environ[k] = ""  # défini mais vide : .env ne peut pas le remplacer
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import pytest
 
+import ai
 import app as fit
 import health
 import nutrition
@@ -70,9 +71,71 @@ def test_backup_restores(c):
 
 
 def test_ai_and_mail_say_when_not_configured(c, monkeypatch):
-    monkeypatch.setattr(nutrition, "ai_ready", lambda: False)
+    monkeypatch.setattr(ai, "ready", lambda p: False)
     assert c.post("/api/ai", json={"prompt": "x"}).json["error"] == "no_sample"
     assert c.post("/api/nutrition/mail", json={}).json["error"] == "mail_not_configured"
+
+
+GEMINI = [{"name": "models/gemini-flash-latest", "displayName": "Gemini Flash", "supportedGenerationMethods": ["generateContent"]},
+          {"name": "models/gemini-x-tts", "supportedGenerationMethods": ["generateContent"]},
+          {"name": "models/embedding-1", "supportedGenerationMethods": ["embedContent"]}]
+
+
+@pytest.fixture
+def google(monkeypatch):
+    """Faux serveur Google : retient les requêtes, répond avec `reply`."""
+    calls, reply = [], {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "réflexion", "thought": True}, {"text": '{"kcal": 1}'}]}}]}
+
+    def fake(req, timeout):
+        calls.append(req)
+        if req.get_header("X-goog-api-key") != "cle-google-1234":
+            raise ai.urllib.error.HTTPError(req.full_url, 400, "", {}, io.BytesIO(b'{"error": {"details": [{"reason": "API_KEY_INVALID"}]}}'))
+        return io.BytesIO(ai.json.dumps({"models": GEMINI} if "pageSize" in req.full_url else reply).encode())
+    monkeypatch.setattr(ai.urllib.request, "urlopen", fake)
+    fake.calls, fake.reply = calls, reply
+    return fake
+
+
+def test_google_key_saved_from_app(c, google):
+    r = c.put("/api/ai/config", json={"fournisseur": "google", "cle": " cle-google-1234 "})
+    assert r.status_code == 200 and r.json["actif"] == "google" and r.json["fournisseurs"]["google"]["fin"] == "1234"
+    assert [m["id"] for m in c.get("/api/ai/models/google").json] == ["gemini-flash-latest"]
+    assert c.post("/api/ai", json={"prompt": "x", "images": ["AAAA"]}).json == {"text": '{"kcal": 1}', "truncated": False}
+    body = ai.json.loads(google.calls[-1].data)
+    assert body["contents"][0]["parts"] == [{"inlineData": {"mimeType": "image/jpeg", "data": "AAAA"}}, {"text": "x"}]
+    # la clé ne ressort par aucune route ni dans une adresse
+    for url in ("/api/ai/config", "/api/nutrition/state", "/api/nutrition/backup"):
+        assert "cle-google" not in c.get(url).text
+    assert all("cle-google" not in q.full_url for q in google.calls)
+    assert c.get("/api/nutrition/state").json["config"]["ia"] is True
+    c.get("/api/health/token"); c.post("/api/health/token")
+    assert ai.active() == "google"  # changer le jeton santé ne touche pas à l'IA
+    c.delete("/api/ai/config/google")
+    assert not ai.ready("google")
+
+
+def test_google_bad_key_not_saved(c, google):
+    r = c.put("/api/ai/config", json={"fournisseur": "google", "cle": "mauvaise-cle"})
+    assert (r.status_code, r.json["error"]) == (502, "not_granted") and not ai.ready("google")
+    for bad in ({"fournisseur": "autre", "cle": "x" * 20}, {"fournisseur": "google", "cle": "a\nb"}, {"fournisseur": "google", "cle": 3}, []):
+        assert c.put("/api/ai/config", json=bad).status_code == 400
+
+
+def test_google_blocked_answer(c, google):
+    c.put("/api/ai/config", json={"fournisseur": "google", "cle": "cle-google-1234"})
+    google.reply.clear(); google.reply["promptFeedback"] = {"blockReason": "SAFETY"}
+    assert c.post("/api/ai", json={"prompt": "x"}).json["error"] == "refused"
+
+
+def test_choice_between_two_keys(c, google, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "cle-claude")
+    assert ai.active() == "claude"
+    c.put("/api/ai/config", json={"fournisseur": "google", "cle": "cle-google-1234"})
+    assert ai.active() == "google"
+    c.put("/api/ai/config", json={"fournisseur": "claude"})
+    assert ai.active() == "claude" and ai.ready("google")
+    c.put("/api/ai/config", json={"fournisseur": "claude", "modele": "claude-haiku-5-5"})
+    assert ai.model_for("claude") == "claude-haiku-5-5"
 
 
 def test_password_protects_all_but_health_sync(c, monkeypatch):
@@ -170,6 +233,33 @@ def test_first_load_depends_on_body():
 @pytest.mark.parametrize("reps,expected", [((10, 10), 62.5), ((10, 8), 60), ((6, 5), 57.5)])
 def test_progression_from_history(reps, expected):
     assert training.suggest(BENCH, "8-10", [log(60, *reps)], None)["poids"] == expected
+
+
+def test_week_programs_have_one_session_per_day(c):
+    by_id = {p["id"]: p for p in c.get("/api/programs").json}
+    for pid in ("semaine7", "maison7"):
+        s = by_id[pid]["sessions"]
+        assert [x["day_of_week"] for x in s] == ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+        assert all(x["exercises"] and all(e["exercise_name"] != "?" for e in x["exercises"]) for x in s)
+        assert [len(x["exercises"]) for x in s] == [len(w[4]) for w in dict((p[0], p[3]) for p in fit.WEEK_PROGRAMS)[pid]]
+
+
+def test_week_programs_added_once_to_existing_data(c):
+    before = fit.read_json(fit.PROGRAMS_FILE, [])
+    fit.write_json(fit.PROGRAMS_FILE, before[:2])
+    fit.init_data(); fit.init_data()
+    after = fit.read_json(fit.PROGRAMS_FILE, [])
+    assert after[:2] == before[:2] and [p["id"] for p in after[2:]] == ["semaine7", "maison7"]
+    names = [e["name"] for e in fit.read_json(fit.EXERCISES_FILE, [])]
+    assert len(names) == len(set(names))
+
+
+def test_cardio_session_counts_minutes(c):
+    s = next(p for p in c.get("/api/programs").json if p["id"] == "semaine7")["sessions"][2]
+    sets = [{"exercise_id": e["exercise_id"], "reps": n} for e, n in zip(s["exercises"], (30, 10))]
+    c.post("/api/logs", json={"session_id": s["id"], "log_date": D, "sets": sets})
+    w = c.get("/api/nutrition/state").json["entrainements"][D][0]
+    assert (w["sport"], w["intens"], w["duree"]) == ("cardio", "leger", 40)
 
 
 def test_e1rm():

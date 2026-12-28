@@ -57,19 +57,19 @@ EXCEL_FILE     = DATA_DIR / "fittracker_export.xlsx"
 # ── PLOTLY DARK THEME ──────────────────────────────────────────────────────
 
 LAYOUT_BASE = dict(
-    paper_bgcolor="#120f2e",
-    plot_bgcolor="#120f2e",
-    font=dict(family="Manrope, sans-serif", color="#9aa0c7", size=12),
+    paper_bgcolor="#231b1d",
+    plot_bgcolor="#231b1d",
+    font=dict(family="Manrope, sans-serif", color="#b9a5a7", size=12),
     margin=dict(t=50, b=40, l=50, r=30),
     hovermode="x unified",
-    hoverlabel=dict(bgcolor="#1d1a40", font_color="#eef0ff", bordercolor="#2a2750"),
-    legend=dict(bgcolor="#181538", bordercolor="#2a2750", borderwidth=1,
-                font=dict(color="#c0c0d0", size=11)),
-    colorway=["#ff4f7b","#4fd8ff","#ffb86b","#5cf2c4","#c792ea","#ff6b6b","#82aaff"],
+    hoverlabel=dict(bgcolor="#2e2427", font_color="#f5eaea", bordercolor="#3a2d30"),
+    legend=dict(bgcolor="#1c1517", bordercolor="#3a2d30", borderwidth=1,
+                font=dict(color="#dccaca", size=11)),
+    colorway=["#f0404a","#f3d9c4","#ffab5e","#86c79a","#d0709a","#a83240","#9fb0c4"],
 )
 
-AXIS_STYLE = dict(gridcolor="#2a2750", linecolor="#2a2750",
-                  tickfont=dict(color="#9aa0c7"), zerolinecolor="#2a2750")
+AXIS_STYLE = dict(gridcolor="#3a2d30", linecolor="#3a2d30",
+                  tickfont=dict(color="#b9a5a7"), zerolinecolor="#3a2d30")
 
 def apply_theme(fig):
     fig.update_layout(**LAYOUT_BASE)
@@ -447,6 +447,66 @@ PROGRAMS_SEED = [
 ]
 
 
+# Programmes intégrés sur 7 jours, ajoutés aussi aux installations existantes.
+# Séances : (nom, jour, sport, intensité, [(exercice, séries, cible)]).
+WEEK_EXERCISES = [
+    ("Marche rapide", "Cardio", "cardio", "Allure soutenue, tu peux encore parler."),
+    ("Vélo ou rameur", "Cardio", "cardio", "Effort régulier, essoufflé sans être à bout."),
+    ("Mobilité des hanches", "Mobilité", "cardio", "Fentes basses, rotations de hanches, position du papillon."),
+    ("Mobilité du dos et des épaules", "Mobilité", "cardio", "Chat-vache, rotations du buste, cercles de bras."),
+    ("Étirements doux", "Mobilité", "cardio", "20 à 30 secondes par position, sans douleur."),
+    ("Squat sans charge", "Jambes", "bodyweight", "Pieds largeur d'épaules, dos droit, descends les hanches en arrière."),
+    ("Fentes sans charge", "Jambes", "bodyweight", "Un grand pas, genou arrière près du sol. Compte par jambe."),
+    ("Pont fessier", "Fessiers", "bodyweight", "Allongé, pieds au sol, monte le bassin et serre 1 seconde."),
+    ("Superman", "Dos", "bodyweight", "Sur le ventre, décolle bras et jambes 2 secondes."),
+]
+RECUP = ("Mobilité et étirements", "Dimanche", "mobilite", "modere",
+         [("Mobilité des hanches", 1, "10 min"), ("Mobilité du dos et des épaules", 1, "10 min"), ("Étirements doux", 1, "10 min")])
+WEEK_PROGRAMS = [
+    ("semaine7", "Semaine complète, en salle",
+     "Une séance par jour : 4 de musculation, 2 de cardio et 1 de mobilité. Chaque muscle a le temps de récupérer.", [
+        ("Haut du corps, poussée", "Lundi", "muscu", "modere", [("Développé couché", 4, "8-10"), ("Développé militaire", 3, "8-10"), ("Développé incliné haltères", 3, "10-12"), ("Élévations latérales", 3, "12-15"), ("Extension poulie haute", 3, "12-15")]),
+        ("Jambes", "Mardi", "muscu", "modere", [("Squat", 4, "8-10"), ("Romanian Deadlift", 3, "10-12"), ("Leg Curl couché", 3, "12-15"), ("Mollets debout machine", 4, "12-15"), ("Planche", 3, "30-60s")]),
+        ("Cardio doux", "Mercredi", "cardio", "leger", [("Marche rapide", 1, "30 min"), ("Étirements doux", 1, "10 min")]),
+        ("Haut du corps, tirage", "Jeudi", "muscu", "modere", [("Lat Pulldown", 4, "8-10"), ("Rowing haltère", 3, "10-12"), ("Face Pull", 3, "12-15"), ("Curl haltères", 3, "10-12"), ("Curl marteau", 2, "12-15")]),
+        ("Fessiers et abdos", "Vendredi", "muscu", "modere", [("Hip Thrust", 4, "10-12"), ("Fentes", 3, "10-12"), ("Leg Extension", 3, "12-15"), ("Relevé de jambes", 3, "10-12"), ("Crunch", 3, "15-20")]),
+        ("Cardio soutenu", "Samedi", "cardio", "modere", [("Vélo ou rameur", 1, "25 min"), ("Marche rapide", 1, "10 min")]),
+        RECUP]),
+    ("maison7", "Semaine complète, à la maison",
+     "Une séance par jour, sans matériel ni abonnement : poids du corps, marche et mobilité.", [
+        ("Haut du corps", "Lundi", "muscu", "modere", [("Pompes", 5, "8-15"), ("Dips triceps", 4, "8-12"), ("Planche", 3, "30-60s")]),
+        ("Jambes et fessiers", "Mardi", "muscu", "modere", [("Squat sans charge", 4, "15-20"), ("Fentes sans charge", 3, "10-12"), ("Pont fessier", 4, "15-20")]),
+        ("Cardio doux", "Mercredi", "cardio", "leger", [("Marche rapide", 1, "30 min"), ("Étirements doux", 1, "10 min")]),
+        ("Dos et abdos", "Jeudi", "muscu", "modere", [("Superman", 4, "12-15"), ("Crunch", 3, "15-20"), ("Relevé de jambes", 3, "10-12"), ("Russian Twist", 3, "20")]),
+        ("Corps entier", "Vendredi", "muscu", "modere", [("Squat sans charge", 3, "15-20"), ("Pompes", 4, "8-15"), ("Fentes sans charge", 3, "10-12"), ("Superman", 3, "12-15"), ("Planche", 3, "30-60s")]),
+        ("Longue marche", "Samedi", "cardio", "leger", [("Marche rapide", 1, "45 min")]),
+        RECUP]),
+]
+
+
+def add_week_programs():
+    programs, exercises = read_json(PROGRAMS_FILE, []), read_json(EXERCISES_FILE, [])
+    missing = [w for w in WEEK_PROGRAMS if not any(p["id"] == w[0] for p in programs)]
+    if not missing:
+        return
+    ids = {e["name"]: e["id"] for e in exercises}
+    for name, muscle, cat, desc in WEEK_EXERCISES:
+        if name not in ids:
+            ids[name] = new_id()
+            exercises.append({"id": ids[name], "name": name, "muscle_group": muscle, "category": cat,
+                              "description": desc, "is_custom": False})
+    for pid, name, desc, sessions in missing:
+        programs.append({
+            "id": pid, "name": name, "description": desc, "sessions_per_week": len(sessions),
+            "is_custom": False, "created_at": str(date.today()),
+            "sessions": [{"id": f"{pid}-{n}", "name": sname, "day_of_week": day, "sport": sport, "intens": intens,
+                          "exercises": [{"id": f"{pid}-{n}-{i}", "exercise_id": ids[e], "sets": sets, "target_reps": reps}
+                                        for i, (e, sets, reps) in enumerate(exs, 1) if e in ids]}
+                         for n, (sname, day, sport, intens, exs) in enumerate(sessions, 1)]})
+    write_json(EXERCISES_FILE, exercises)
+    write_json(PROGRAMS_FILE, programs)
+
+
 def init_data():
     if not EXERCISES_FILE.exists():
         exercises = [
@@ -477,6 +537,7 @@ def init_data():
                 prog["sessions"].append(session)
             programs.append(prog)
         write_json(PROGRAMS_FILE, programs)
+    add_week_programs()
 
     if not LOGS_FILE.exists():
         write_json(LOGS_FILE, [])
@@ -615,8 +676,9 @@ def _enrich_logs(logs):
     return logs
 
 def training_by_day():
-    names = {s["id"]: s["name"] for p in read_json(PROGRAMS_FILE, []) for s in p["sessions"]}
-    return training.by_day(read_json(LOGS_FILE, []), names)
+    sessions = {s["id"]: s for p in read_json(PROGRAMS_FILE, []) for s in p["sessions"]}
+    timed = {e["id"] for e in read_json(EXERCISES_FILE, []) if e.get("category") == "cardio"}
+    return training.by_day(read_json(LOGS_FILE, []), sessions, timed)
 
 app.training_by_day = training_by_day
 
@@ -733,25 +795,25 @@ def chart_weekly_volume():
     fig = make_subplots(specs=[[{"secondary_y": True}]])
     fig.add_trace(go.Bar(
         x=labels, y=[round(week_vol[w]) for w in weeks], name="Volume (kg)",
-        marker=dict(color="#ff4f7b", opacity=0.85, line=dict(width=0)),
+        marker=dict(color="#f0404a", opacity=0.85, line=dict(width=0)),
         hovertemplate="<b>%{x}</b><br>Volume : <b>%{y} kg</b><extra></extra>",
     ), secondary_y=False)
     fig.add_trace(go.Scatter(
         x=labels, y=[week_sess[w] for w in weeks], name="Séances",
         mode="lines+markers",
-        line=dict(color="#4fd8ff", width=2.5, dash="solid"),
-        marker=dict(color="#4fd8ff", size=7, line=dict(color="#120f2e", width=1.5)),
+        line=dict(color="#f3d9c4", width=2.5, dash="solid"),
+        marker=dict(color="#f3d9c4", size=7, line=dict(color="#231b1d", width=1.5)),
         hovertemplate="<b>%{x}</b><br>Séances : <b>%{y}</b><extra></extra>",
     ), secondary_y=True)
 
     fig.update_layout(
-        title=dict(text="Volume & Séances Hebdomadaires", font=dict(color="#eef0ff", size=14)),
+        title=dict(text="Volume & Séances Hebdomadaires", font=dict(color="#f5eaea", size=14)),
         barmode="overlay",
         **{k: v for k, v in LAYOUT_BASE.items() if k not in ("colorway",)},
     )
     fig.update_yaxes(title_text="Volume (kg)", secondary_y=False, **AXIS_STYLE)
     fig.update_yaxes(title_text="Séances", secondary_y=True,
-                     tickfont=dict(color="#4fd8ff"), gridcolor="#1d1a40", linecolor="#2a2750")
+                     tickfont=dict(color="#f3d9c4"), gridcolor="#2e2427", linecolor="#3a2d30")
     fig.update_xaxes(**AXIS_STYLE)
     return jsonify(json.loads(fig.to_json()))
 
@@ -776,15 +838,15 @@ def chart_muscle_dist():
         values=[round(i[1]) for i in items],
         hole=0.58,
         textinfo="label+percent",
-        textfont=dict(size=11, color="#d0d0e8"),
+        textfont=dict(size=11),
         marker=dict(
-            colors=["#ff4f7b","#4fd8ff","#ffb86b","#5cf2c4","#c792ea","#ff6b6b","#82aaff","#ffab40"],
-            line=dict(color="#120f2e", width=2),
+            colors=["#f0404a","#f3d9c4","#ffab5e","#86c79a","#d0709a","#a83240","#9fb0c4","#c98a4b"],
+            line=dict(color="#231b1d", width=2),
         ),
         hovertemplate="<b>%{label}</b><br>%{value} kg<br>%{percent}<extra></extra>",
     ))
     fig.update_layout(
-        title=dict(text="Répartition du Volume par Muscle", font=dict(color="#eef0ff", size=14)),
+        title=dict(text="Répartition du Volume par Muscle", font=dict(color="#f5eaea", size=14)),
         **LAYOUT_BASE,
     )
     return jsonify(json.loads(fig.to_json()))
@@ -818,15 +880,15 @@ def chart_exercise_progress(ex_id):
                         vertical_spacing=0.14, row_heights=[0.6, 0.4])
 
     y_top = [date_data[d]["max_weight"] for d in dates] if not is_cali else [date_data[d]["max_reps"] for d in dates]
-    c = "#ff4f7b" if not is_cali else "#5cf2c4"
-    rgb = {"#ff4f7b": "255,79,123", "#5cf2c4": "92,242,196"}[c]
+    c = "#f0404a" if not is_cali else "#86c79a"
+    rgb = {"#f0404a": "240,64,74", "#86c79a": "134,199,154"}[c]
 
     fig.add_trace(go.Scatter(
         x=dates, y=y_top,
         mode="lines+markers",
         name="Poids Max" if not is_cali else "Reps Max",
         line=dict(color=c, width=2.5),
-        marker=dict(color=c, size=7, line=dict(color="#120f2e", width=1.5)),
+        marker=dict(color=c, size=7, line=dict(color="#231b1d", width=1.5)),
         fill="tozeroy", fillcolor=f"rgba({rgb},0.1)",
         hovertemplate="%{x}<br><b>%{y:.1f}" + (" kg" if not is_cali else " reps") + "</b><extra></extra>",
     ), row=1, col=1)
@@ -834,12 +896,12 @@ def chart_exercise_progress(ex_id):
     fig.add_trace(go.Bar(
         x=dates, y=[round(date_data[d]["volume"]) for d in dates],
         name="Volume",
-        marker=dict(color="#4fd8ff", opacity=0.75, line=dict(width=0)),
+        marker=dict(color="#f3d9c4", opacity=0.75, line=dict(width=0)),
         hovertemplate="%{x}<br>Volume : <b>%{y} kg</b><extra></extra>",
     ), row=2, col=1)
 
     fig.update_layout(
-        title=dict(text=f"Progression — {ex.get('name','')}", font=dict(color="#eef0ff", size=14)),
+        title=dict(text=f"Progression — {ex.get('name','')}", font=dict(color="#f5eaea", size=14)),
         showlegend=True, **LAYOUT_BASE,
     )
     for ax in ["xaxis","xaxis2","yaxis","yaxis2"]:
@@ -870,13 +932,13 @@ def chart_heatmap():
 
     fig = go.Figure(go.Heatmap(
         z=z, x=xlabels, y=muscles,
-        colorscale=[[0,"#0a0a18"],[0.15,"#1a1a3e"],[0.5,"#ff4f7b"],[1,"#ffb86b"]],
+        colorscale=[[0,"#1c1517"],[0.15,"#46232a"],[0.5,"#f0404a"],[1,"#ffab5e"]],
         hovertemplate="Sem. %{x} — %{y}<br><b>%{z} kg</b><extra></extra>",
-        colorbar=dict(tickfont=dict(color="#9aa0c7", size=10),
-                      title=dict(text="kg", font=dict(color="#9aa0c7"))),
+        colorbar=dict(tickfont=dict(color="#b9a5a7", size=10),
+                      title=dict(text="kg", font=dict(color="#b9a5a7"))),
     ))
     fig.update_layout(
-        title=dict(text="Heatmap Volume — Muscle × Semaine", font=dict(color="#eef0ff", size=14)),
+        title=dict(text="Heatmap Volume — Muscle × Semaine", font=dict(color="#f5eaea", size=14)),
         **LAYOUT_BASE,
     )
     return jsonify(json.loads(fig.to_json()))
@@ -898,23 +960,23 @@ def chart_pr_bars():
     if not prs: return jsonify({})
 
     items = sorted(prs.values(), key=lambda x: x["weight"], reverse=True)[:15]
-    MCOL = {"Pectoraux":"#ff4f7b","Dos":"#4fd8ff","Jambes":"#5cf2c4","Épaules":"#ffb86b",
-             "Biceps":"#c792ea","Triceps":"#ff6b6b","Fessiers":"#82aaff","Mollets":"#ffab40",
-             "Abdominaux":"#80cbc4","Full Body":"#ff80ab"}
+    MCOL = {"Pectoraux":"#f0404a","Dos":"#f3d9c4","Jambes":"#86c79a","Épaules":"#ffab5e",
+             "Biceps":"#d0709a","Triceps":"#a83240","Fessiers":"#9fb0c4","Mollets":"#c98a4b",
+             "Abdominaux":"#7fb3a6","Full Body":"#f08fae"}
 
     fig = go.Figure(go.Bar(
         y=[i["name"] for i in items],
         x=[i["weight"] for i in items],
         orientation="h",
-        marker=dict(color=[MCOL.get(i["muscle"],"#9aa0c7") for i in items], line=dict(width=0),
+        marker=dict(color=[MCOL.get(i["muscle"],"#b9a5a7") for i in items], line=dict(width=0),
                     opacity=0.9),
         text=[f"  {i['weight']} kg" for i in items],
-        textposition="outside", textfont=dict(color="#c0c0d0", size=11),
+        textposition="outside", textfont=dict(color="#dccaca", size=11),
         customdata=[f"<b>{i['name']}</b><br>{i['weight']} kg × {i['reps']} reps<br>{i['date']}" for i in items],
         hovertemplate="%{customdata}<extra></extra>",
     ))
     fig.update_layout(
-        title=dict(text="Top 15 Records Personnels", font=dict(color="#eef0ff", size=14)),
+        title=dict(text="Top 15 Records Personnels", font=dict(color="#f5eaea", size=14)),
         height=max(360, len(items) * 30 + 90),
         xaxis_title="Poids Max (kg)",
         **LAYOUT_BASE,

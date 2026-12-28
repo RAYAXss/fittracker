@@ -50,18 +50,25 @@ def edit():
         _write("nutrition.json", data)
 
 
-def health_token():
+def config():
+    with LOCK:
+        return _read("config.json", {})
+
+
+@contextmanager
+def edit_config():
     with LOCK:
         cfg = _read("config.json", {})
-        if not cfg.get("health_token"):
-            cfg["health_token"] = secrets.token_urlsafe(24)
-            _write("config.json", cfg)
-        return cfg["health_token"]
+        yield cfg
+        _write("config.json", cfg)
+
+
+def health_token():
+    token = config().get("health_token")
+    return token or renew_health_token()
 
 
 def renew_health_token():
-    with LOCK:
-        cfg = _read("config.json", {})
-        cfg.pop("health_token", None)
-        _write("config.json", cfg)
-        return health_token()
+    with edit_config() as cfg:
+        cfg["health_token"] = secrets.token_urlsafe(24)
+        return cfg["health_token"]

@@ -6,10 +6,10 @@ import re
 import smtplib
 import tempfile
 from email.message import EmailMessage
-from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request
 
+import ai
 import health
 import store
 
@@ -19,7 +19,7 @@ SINGLE = ("profil", "semaine", "menus")
 BY_DATE = ("jours", "poids", "hebdo")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
-AI_MODEL = os.environ.get("FITTRACKER_MODEL") or "claude-opus-5-6"
+AI_STATUS = {"bad_request": 400, "bad_key": 400, "no_sample": 503, "rate_limited": 429, "timeout": 504}
 
 
 def err(code, status, message=""):
@@ -32,7 +32,7 @@ def err(code, status, message=""):
 def state():
     data = store.load()
     return jsonify({**data, "entrainements": current_app.training_by_day(),
-                    "config": {"ia": ai_ready(), "mail": mail_ready()}})
+                    "config": {"ia": bool(ai.active()), "mail": mail_ready()}})
 
 
 @bp.route("/api/nutrition/<kind>", methods=["PUT", "DELETE"])
@@ -86,46 +86,53 @@ def restore():
 
 # ── IA ────────────────────────────────────────────────────────────────────
 
-def ai_ready():
-    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
-                or os.environ.get("ANTHROPIC_PROFILE")
-                or (Path.home() / ".config" / "anthropic").is_dir())  # `ant auth login`
+def ai_error(e):
+    return err(e.code, AI_STATUS.get(e.code, 502), e.message)
 
 
 @bp.post("/api/ai")
-def ai():
+def ai_ask():
     body = request.get_json(silent=True) or {}
     prompt, images = body.get("prompt"), body.get("images") or []
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 40000 or len(images) > 2:
         return err("bad_request", 400)
-    if not ai_ready():
-        return err("no_sample", 503)
-    import anthropic
-
-    content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": i}} for i in images]
-    content.append({"type": "text", "text": prompt})
-    kw = {}
-    if "haiku" not in AI_MODEL:  # pas de repli côté serveur pour Haiku
-        kw = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
     try:
-        client = anthropic.Anthropic(timeout=85, max_retries=1)
-        r = client.beta.messages.create(
-            model=AI_MODEL, max_tokens=16000, output_config={"effort": "low"},
-            messages=[{"role": "user", "content": content}], **kw)
-    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
-        return err("not_granted", 502)
-    except anthropic.RateLimitError:
-        return err("rate_limited", 429)
-    except anthropic.APITimeoutError:
-        return err("timeout", 504)
-    except anthropic.APIStatusError as e:
-        return err("fail", 502, e.message)
-    except anthropic.APIConnectionError:
-        return err("fail", 502, "Connexion à l'API impossible.")
-    if r.stop_reason == "refusal":
-        return err("fail", 502, "Demande refusée.")
-    return jsonify({"text": "".join(b.text for b in r.content if b.type == "text"),
-                    "truncated": r.stop_reason == "max_tokens"})
+        return jsonify(ai.ask(prompt, images))
+    except ai.AIError as e:
+        return ai_error(e)
+
+
+@bp.get("/api/ai/config")
+def ai_config():
+    return jsonify(ai.status())
+
+
+@bp.put("/api/ai/config")
+def ai_config_save():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or any(not isinstance(body.get(k, ""), str) for k in ("fournisseur", "cle", "modele")):
+        return err("bad_request", 400)
+    try:
+        ai.save(body.get("fournisseur"), body["cle"].strip() if "cle" in body else None, body.get("modele"))
+    except ai.AIError as e:
+        return ai_error(e)
+    return jsonify(ai.status())
+
+
+@bp.delete("/api/ai/config/<provider>")
+def ai_config_forget(provider):
+    ai.forget(provider)
+    return jsonify(ai.status())
+
+
+@bp.get("/api/ai/models/<provider>")
+def ai_models(provider):
+    if provider not in ai.PROVIDERS or not ai.ready(provider):
+        return err("no_sample", 503)
+    try:
+        return jsonify(ai.models(provider))
+    except ai.AIError as e:
+        return ai_error(e)
 
 
 # ── E-mail (SMTP) ─────────────────────────────────────────────────────────

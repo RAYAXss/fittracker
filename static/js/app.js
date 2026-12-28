@@ -34,7 +34,7 @@ function localDay() {
 
 // ── NAVIGATION ─────────────────────────────────────────────────
 
-const SPORT_PAGES = ['workout','dashboard','programs','exercises','records','history'];
+const SPORT_PAGES = ['semaine','workout','dashboard','programs','exercises','records','history'];
 
 function showPage(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -47,10 +47,10 @@ function showPage(page) {
   if (sideLink) sideLink.classList.add('active');
 
   const isSport = SPORT_PAGES.includes(page);
-  const bnavBtn = document.querySelector(`.bnav-item[data-page="${isSport ? 'workout' : page}"]`);
+  const bnavBtn = document.querySelector(`.bnav-item[data-page="${isSport ? 'semaine' : page}"]`);
   if (bnavBtn) bnavBtn.classList.add('active');
 
-  document.querySelector('.topbar-btn').classList.toggle('active', page === 'profil');
+  document.querySelectorAll('.topbar-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   const subnav = document.getElementById('subnav');
   subnav.classList.toggle('hidden', !isSport);
   subnav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
@@ -77,6 +77,7 @@ async function loadPrograms() {
   allPrograms = await fetch('/api/programs').then(r => r.json());
   renderPrograms();
   populateWorkoutProgramSelect();
+  window.Atlas?.renderSemaine();
 }
 
 async function loadDashboard() {
@@ -147,7 +148,7 @@ function renderExercisesPage(exs) {
       <div style="font-size:11px;color:var(--text-muted);margin:2px 0">${e.muscle_group||""}</div>
       <div class="ex-meta">
         <span class="ex-tag tag-${e.category}">${catLabel(e.category)}</span>
-        ${e.is_custom?"<span class=\"ex-tag\" style=\"background:rgba(92,242,196,.1);color:#5cf2c4\">Custom</span>":""}
+        ${e.is_custom?"<span class=\"ex-tag\" style=\"background:rgba(134,199,154,.1);color:#86c79a\">Custom</span>":""}
       </div>
       <div style="font-size:10px;color:var(--text-muted);margin-top:8px;opacity:0.6">ℹ Survol pour détails</div>
     </div>`).join("");
@@ -330,6 +331,18 @@ function loadWorkoutSessions() {
   );
 }
 
+// Lance une séance du programme de la semaine
+function startPlannedSession(pid, sid, date) {
+  showPage('workout');
+  if (!document.getElementById('workout-active').classList.contains('hidden'))
+    return toast('Termine d\'abord la séance en cours', 'error');
+  document.getElementById('workout-program-select').value = pid;
+  loadWorkoutSessions();
+  document.getElementById('workout-session-select').value = sid;
+  document.getElementById('workout-date-input').value = date || localDay();
+  startWorkout();
+}
+
 function startWorkout() {
   const pid = v('workout-program-select');
   const sid = v('workout-session-select');
@@ -358,13 +371,15 @@ function startWorkout() {
 function renderWorkoutExercises(session) {
   const list = document.getElementById('workout-exercises-list');
   list.innerHTML = session.exercises.map(ex => {
-    const isCali = ex.category === 'calisthenics';
+    const isCali = ex.category === 'calisthenics', isTime = ex.category === 'cardio';
     const rows = Array.from({length: ex.sets}, (_,i) => `
       <tr data-set="${i+1}" data-exid="${ex.exercise_id}">
         <td style="color:var(--text-muted);font-weight:600">${i+1}</td>
         ${isCali ? `
           <td colspan="2"><input class="figure-input" type="text" placeholder="Ex: Muscle Up, L-Sit 20s, Front Lever 5s..."></td>
           <td><input class="set-input reps-input" type="number" placeholder="Reps" min="0"></td>
+        ` : isTime ? `
+          <td colspan="2"><input class="set-input reps-input" type="number" placeholder="min" min="0" aria-label="Minutes"></td>
         ` : `
           <td><input class="set-input weight-input" type="number" placeholder="kg" min="0" step="0.5"></td>
           <td><input class="set-input reps-input" type="number" placeholder="Reps" min="0"></td>
@@ -376,14 +391,13 @@ function renderWorkoutExercises(session) {
       <div class="exercise-workout-card">
         <div class="exercise-workout-header ex-tooltip-wrap" data-exid="${ex.exercise_id}" style="cursor:default">
           <h4>${ex.exercise_name}${isCali?'<span class="callisthenics-badge">🌟 Calisthenics</span>':''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">ℹ</span></h4>
-          <span class="target-reps">${ex.sets} × ${ex.target_reps||'?'}</span>
+          <span class="target-reps">${isTime ? ex.target_reps : `${ex.sets} × ${ex.target_reps||'?'}`}</span>
         </div>
         <div class="load-hint hidden" data-hint="${ex.exercise_id}"></div>
         <table class="sets-table">
           <thead><tr>
             <th>Set</th>
-            ${isCali?'<th colspan="2">Figure / Description</th>':'<th>Poids (kg)</th>'}
-            <th>Reps</th>
+            ${isTime?'<th colspan="2">Minutes faites</th>':(isCali?'<th colspan="2">Figure / Description</th>':'<th>Poids (kg)</th>')+'<th>Reps</th>'}
             <th>✓</th>
           </tr></thead>
           <tbody>${rows}</tbody>
@@ -440,6 +454,7 @@ async function finishWorkout() {
   document.getElementById('workout-exercises-list').innerHTML = '';
 
   await window.Atlas?.refresh();
+  showPage('semaine');
 }
 
 // ── HISTORY ─────────────────────────────────────────────────────
@@ -536,7 +551,7 @@ function openModal(id)  { document.getElementById(id).classList.remove('hidden')
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
 function catLabel(cat) {
-  return {machine:'⚙️ Machine',free_weight:'🏋️ Haltères',bodyweight:'🤸 Corps',calisthenics:'🌟 Calisthenics'}[cat] || cat;
+  return {machine:'⚙️ Machine',free_weight:'🏋️ Haltères',bodyweight:'🤸 Corps',calisthenics:'🌟 Calisthenics',cardio:'⏱ Au temps'}[cat] || cat;
 }
 
 function fmtVol(v) {
@@ -591,8 +606,8 @@ async function showTooltip(e, ex) {
   const tags = document.getElementById('tooltip-tags');
   tags.innerHTML = `
     <span class="ex-tag tag-${ex.category}">${catLabel(ex.category)}</span>
-    ${ex.muscle_group ? `<span class="ex-tag" style="background:rgba(79,216,255,.1);color:#4fd8ff;font-size:10px">${ex.muscle_group}</span>` : ''}
-    ${ex.is_custom ? `<span class="ex-tag" style="background:rgba(92,242,196,.1);color:#5cf2c4;font-size:10px">Custom</span>` : ''}
+    ${ex.muscle_group ? `<span class="ex-tag" style="background:rgba(243,217,196,.1);color:#f3d9c4;font-size:10px">${ex.muscle_group}</span>` : ''}
+    ${ex.is_custom ? `<span class="ex-tag" style="background:rgba(134,199,154,.1);color:#86c79a;font-size:10px">Custom</span>` : ''}
   `;
 
   document.getElementById('tooltip-desc').textContent     = ex.description  || 'Aucune description disponible.';
