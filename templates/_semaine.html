@@ -1,12 +1,14 @@
 <section class="page atlas" id="page-semaine" aria-label="Ma semaine de sport">
   <h1 class="gtitle">Ma semaine</h1>
+  <div class="jbande" id="sBande" role="group" aria-label="Jour de la semaine"></div>
+  <div class="gliss" id="sJours" tabindex="0" aria-label="Séances de la semaine, à faire glisser"></div>
   <p class="soft gintro" id="sResume"></p>
-  <div class="card">
-    <label class="f" for="sProg" style="margin-top:0">Mon programme</label>
+  <details class="card pli" id="sProgBox"><summary><h2><svg><use href="#i-list"/></svg><span id="sProgNom">Mon programme</span></h2></summary>
+    <label class="f" for="sProg" style="margin-top:0">Changer de programme</label>
     <select id="sProg"></select>
     <p class="soft small" id="sDesc" style="margin-bottom:0"></p>
     <button class="btn main wide" id="sSuivre" style="margin-top:14px">Suivre ce programme</button>
-  </div>
-  <div id="sJours" class="sjours"></div>
-  <p class="soft small">Les jours sans séance de musculation sont prévus légers, pour récupérer. En cas de douleur ou de grosse fatigue, change la séance du jour pour du repos.</p>
+  </details>
+  <button class="lien" data-go="workout">Faire une autre séance</button>
+  <p class="soft small">Les jours sans musculation sont légers, pour récupérer. En cas de douleur ou de grosse fatigue, change la séance du jour pour du repos.</p>
 </section>

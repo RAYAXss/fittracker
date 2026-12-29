@@ -23,8 +23,8 @@
   --accent-green:    #86c79a;
   --accent-yellow:   #ffab5e;
   --text-primary:    #f5eaea;
-  --text-secondary:  #b9a5a7;
-  --text-muted:      #a18d90;
+  --text-secondary:  #cdbcbe;
+  --text-muted:      #b8a6a9;
   --border:          #3a2d30;
   --border-accent:   rgba(240,64,74,.4);
   --sidebar-w:       232px;
@@ -45,7 +45,7 @@ body {
   background: var(--bg-base);
   color: var(--text-primary);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
   -webkit-text-size-adjust: 100%;
 }
@@ -607,3 +607,44 @@ body {
 .subnav.fin { margin-top: -10px; gap: 4px; }
 .subnav.fin button { box-shadow: none; background: none; min-height: 40px; padding: 0 10px; text-decoration: none; }
 .subnav.fin button.active { color: var(--accent-red); box-shadow: inset 0 -2px 0 var(--accent-red); border-radius: 0; }
+
+/* ══ FICHES À FAIRE GLISSER ═══════════════════════════════════ */
+.gliss {
+  display: flex; gap: 18px; align-items: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -14px; padding: 16px 14px 26px; scroll-padding-inline: 14px; outline-offset: -4px;
+}
+.gliss::-webkit-scrollbar { display: none; }
+.gliss > * { flex: 0 0 min(100% - 26px, 440px); scroll-snap-align: start; }
+@media (prefers-reduced-motion: no-preference) {
+  .page.active { animation: page-entre .26s cubic-bezier(.2,.8,.2,1); }
+  @keyframes page-entre { from { opacity: 0; transform: translateX(18px); } }
+}
+
+/* Séance en cours */
+.workout-info-bar { flex-wrap: nowrap; margin-bottom: 14px; }
+.workout-info-bar > span:first-child { font: 600 16px/1.3 var(--font-display); }
+.workout-timer { font-variant-numeric: tabular-nums; }
+.wpas { color: var(--text-secondary); font-weight: 600; }
+.wbarres { display: flex; gap: 6px; margin-top: 8px; max-width: 640px; }
+.wbarres i { flex: 1; height: 10px; border-radius: 9px; background: var(--bg-input); box-shadow: var(--in); overflow: hidden; }
+.wbarres .vu { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.wbarres b { display: block; height: 100%; border-radius: 9px; background: var(--accent-green); transition: width .25s; }
+.exercise-workout-header { padding: 18px 20px; }
+.exercise-workout-header h4 { font: 600 18px/1.3 var(--font-display); }
+.target-reps { font-size: 14px; font-weight: 700; }
+.load-hint { padding: 14px 20px; font-size: 14px; }
+.load-hint strong { font-size: 15px; }
+.sets-table th { font-size: 13px; }
+.sets-table td { padding: 10px 6px !important; font-size: 16px; }
+.set-input { width: 84px !important; min-height: 48px; font-size: 18px; border-radius: 14px; }
+.figure-input { min-height: 48px; border-radius: 14px; }
+.set-done-btn { width: 48px; height: 48px; font-size: 19px; margin: 0 auto; }
+.wnav { display: flex; gap: 14px; max-width: 640px; }
+.wnav button { flex: 1; min-height: 54px; font-size: 16px; justify-content: center; }
+.wnav .btn-primary { flex: 1.8; }
+.wnav button:disabled { opacity: .45; }
+.wfin { display: block; margin: 14px auto 0; min-height: 44px; border: 0; background: none; color: var(--text-secondary); font: 600 15px var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.wfin.hidden { display: none; }
+@media (max-width: 768px) {
+  .wnav { position: sticky; z-index: 5; bottom: 0; padding: 12px 0 6px; background: var(--bg-base); box-shadow: 0 -10px 14px -4px var(--bg-base); }
+  .workout-info-bar { flex-direction: row; align-items: center; padding: 14px 18px; } #page-workout:has(#workout-active:not(.hidden)) .page-header { display: none; } }

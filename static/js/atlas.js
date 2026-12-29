@@ -906,28 +906,45 @@ function suivre(p){const old=copyJ({a:S.profil.planning,b:S.profil.programme||''
   toast('Tu suis : '+p.name,()=>{S.profil.planning=old.a;S.profil.programme=old.b;apresPlanning()})}
 function apresPlanning(){rappeler();if(S.menus){S.menus.jours.forEach(rescaleDay);pushMenus()}pushProfil();renderAll()}
 let apercu='',ouvert=null;const charges={};
+const ICO_SPORT={muscu:'i-dumb',cardio:'i-heart',mobilite:'i-day',pilates:'i-day'};
 function renderSemaine(){if(!allPrograms.length)return;const actif=programme(),p=allPrograms.find(x=>x.id===apercu)||actif||allPrograms.find(x=>x.id==='semaine7')||allPrograms[0],suivi=!!actif&&p.id===actif.id;
   const sel=$('#sProg');if(document.activeElement!==sel||!sel.options.length){const tri=[...allPrograms].sort((a,b)=>/7$/.test(b.id)-/7$/.test(a.id));sel.innerHTML=tri.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}sel.value=p.id;
   $('#sDesc').textContent=(p.description||'')+(seancesDe(p).length<7?' Les autres jours sont complétés par du cardio doux ou de la mobilité.':'');$('#sSuivre').classList.toggle('hide',suivi);
-  const t=today(),lundi=addD(t,-((dow(t)+6)%7)),rep=repartir(p),toutes=toutesSeances();if(ouvert===null)ouvert=suivi?dow(t):-1;let faits=0,min=0;
-  $('#sJours').innerHTML=ORDER.map((d,i)=>{const k=addD(lundi,i),pl=S.profil.planning[d],s=suivi?toutes.find(x=>x.id===pl.sid):rep[d],fait=suivi&&faites(k).length>0;
-    const nom=s?s.name:suivi&&pl.sport!=='aucun'?SPORTN[pl.sport]:'Repos',m=s?minutesDe(s):pl.sport==='aucun'?0:pl.duree;if(fait)faits++;min+=m;
-    const ex=(s&&s.exercises||[]),ch=s&&charges[s.id]||{};
-    return`<details class="sj${k===t?' auj':''}${fait?' fait':''}" data-d="${d}" data-sid="${s?esc(s.id):''}"${ouvert===d?' open':''}><summary><span class="sd">${cap(JOURS[d].slice(0,3))}.<b>${pkey(k).getDate()}</b></span><span class="sn"><b>${esc(nom)}</b><small>${m?`${m} min`:'Jour libre'}${ex.length?`, ${ex.length} exercice${ex.length>1?'s':''}`:''}</small></span>${fait?'<em class="ok">Fait</em>':k===t?'<em>Aujourd\'hui</em>':''}</summary>
-      <ul class="sx">${ex.map(e=>{const c=ch[e.exercise_id];return`<li><span>${esc(e.exercise_name)}${c?`<small>${c.poids.toLocaleString('fr-FR')} kg conseillés</small>`:''}</span><b>${/min/.test(e.target_reps||'')?esc(e.target_reps):`${e.sets} × ${esc(e.target_reps||'?')}`}</b></li>`}).join('')}</ul>
-      ${suivi?`<div class="sact">${s&&k<=t&&!fait?`<button class="btn main" data-start="${k}">${k===t?'Commencer':'Noter cette séance'}</button>`:''}<label class="f" for="chg${d}">Changer la séance du ${JOURS[d]}</label><select id="chg${d}" data-chg="${d}">${optionsSeance(p,pl)}</select></div>`:''}</details>`}).join('');
-  const h=Math.floor(min/60),mn=min%60;$('#sResume').textContent=(suivi?`${faits} séance${faits>1?'s':''} faite${faits>1?'s':''} sur 7`:'Une séance prévue chaque jour')+`, environ ${h} h${mn?' '+String(mn).padStart(2,'0'):''} dans la semaine.`;
-  if(suivi)chargerCharges(toutes.find(x=>x.id===S.profil.planning[ouvert]?.sid))}
+  $('#sProgNom').textContent=suivi?p.name:'Choisis ton programme';if(!suivi)$('#sProgBox').open=true;
+  const t=today(),lundi=addD(t,-((dow(t)+6)%7)),rep=repartir(p),toutes=toutesSeances(),cours=window.seanceEnCours&&window.seanceEnCours();if(ouvert===null)ouvert=dow(t);let faits=0,min=0;
+  const jours=ORDER.map((d,i)=>{const k=addD(lundi,i),pl=S.profil.planning[d],s=suivi?toutes.find(x=>x.id===pl.sid):rep[d],fait=suivi&&faites(k).length>0,sport=s?s.sport||'muscu':suivi?pl.sport:'aucun';
+    const m=s?minutesDe(s):sport==='aucun'?0:pl.duree;if(fait)faits++;min+=m;
+    return{d,k,pl,s,fait,sport,m,auj:k===t,nom:s?s.name:sport!=='aucun'?SPORTN[sport]:'Repos'}});
+  $('#sBande').innerHTML=jours.map(j=>`<button data-j="${j.d}" class="${j.auj?'auj':''}${j.fait?' fait':''}" aria-pressed="${j.d===ouvert}" aria-label="${cap(JOURS[j.d])} : ${esc(j.nom)}${j.fait?', fait':''}"><span>${cap(JOURS[j.d].slice(0,3))}</span><b>${pkey(j.k).getDate()}</b><i>${j.fait?'✓':''}</i></button>`).join('');
+  const piste=$('#sJours'),x=piste.scrollLeft;
+  piste.innerHTML=jours.map(({d,k,pl,s,fait,sport,m,auj,nom})=>{const ex=s&&s.exercises||[],ch=s&&charges[s.id]||{},enCours=s&&cours&&cours.session_id===s.id&&cours.log_date===k;
+    const quand=auj?"Aujourd'hui":cap(JOURS[d])+' '+pkey(k).getDate(),b=(attr,txt)=>`<button class="btn go" ${attr}>${txt}</button>`;
+    const go=enCours?b(`data-start="${k}"`,'Reprendre ma séance'):fait?'':s&&k<=t?b(`data-start="${k}"`,auj?'Commencer ma séance de sport':'Noter cette séance'):sport!=='aucun'&&!s&&auj?b('data-activite','Noter mon activité'):'';
+    return`<article class="fj${auj?' auj':''}" data-d="${d}" data-sid="${s?esc(s.id):''}" aria-label="${esc(quand)} : ${esc(nom)}"><header><p>${esc(quand)}${fait?'<em>Séance faite</em>':''}</p><h2>${esc(nom)}</h2><p>${m?`${m} min${ex.length?`, ${ex.length} exercice${ex.length>1?'s':''}`:''}`:'Jour libre, pour récupérer.'}</p>${go}<svg class="fj-ico" aria-hidden="true"><use href="#${ICO_SPORT[sport]||'i-day'}"/></svg></header>
+      ${ex.length?`<ul class="sx">${ex.map(e=>{const c=ch[e.exercise_id];return`<li><span>${esc(e.exercise_name)}${c?`<small>${c.poids.toLocaleString('fr-FR')} kg conseillés</small>`:''}</span><b>${/min/.test(e.target_reps||'')?esc(e.target_reps):`${e.sets} × ${esc(e.target_reps||'?')}`}</b></li>`}).join('')}</ul>`:''}
+      ${suivi?`<div class="sact"><label class="f" for="chg${d}">Changer la séance du ${JOURS[d]}</label><select id="chg${d}" data-chg="${d}">${optionsSeance(p,pl)}</select></div>`:''}</article>`}).join('');
+  piste.scrollLeft=x;
+  const h=Math.floor(min/60),mn=min%60;$('#sResume').textContent=(suivi?`${faits} séance${faits>1?'s':''} faite${faits>1?'s':''} sur ${jours.filter(j=>j.sport!=='aucun').length}`:'Une séance prévue chaque jour')+`, environ ${h} h${mn?' '+String(mn).padStart(2,'0'):''} dans la semaine.`;
+  if(curTab==='semaine')chargerCharges(jours.map(j=>j.s).filter(Boolean))}
+/* Fait glisser jusqu'au jour choisi ; la bande du haut suit le doigt. */
+const calme=matchMedia('(prefers-reduced-motion:reduce)');
+function allerJour(d,anime){ouvert=d;const p=$('#sJours'),f=p.querySelector(`[data-d="${d}"]`);if(f)p.scrollTo({left:f.offsetLeft-p.firstElementChild.offsetLeft,behavior:anime&&!calme.matches?'smooth':'instant'});marquerJour()}
+function marquerJour(){$$('#sBande button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.j===ouvert)))}
+let bandeT=0;$('#sJours').addEventListener('scroll',()=>{clearTimeout(bandeT);bandeT=setTimeout(()=>{const p=$('#sJours');if(!p.clientWidth||p.scrollWidth-p.clientWidth<4)return;const x0=p.firstElementChild.offsetLeft,bout=p.scrollLeft>=p.scrollWidth-p.clientWidth-4;
+  const vis=[...p.children].map(f=>[Math.abs(f.offsetLeft-x0-p.scrollLeft),+f.dataset.d]).sort((a,b)=>a[0]-b[0])[0][1];
+  const cible=p.querySelector(`[data-d="${ouvert}"]`);if(bout&&cible&&cible.offsetLeft-x0>=p.scrollLeft-4)return;ouvert=vis;marquerJour()},90)},{passive:true});
+$('#sBande').onclick=e=>{const b=e.target.closest('[data-j]');if(b)allerJour(+b.dataset.j,true)};
 function optionsSeance(p,pl){const o=(v,t)=>`<option value="${esc(v)}"${v===(pl.sid||'!'+pl.sport)?' selected':''}>${esc(t)}</option>`,vus=new Set();
   const g=(titre,l)=>{l=l.filter(s=>!vus.has(s.id)&&vus.add(s.id));return l.length?`<optgroup label="${esc(titre)}">${l.map(s=>o(s.id,`${s.name}, ${minutesDe(s)} min`)).join('')}</optgroup>`:''};
   const autres=allPrograms.filter(x=>x!==p);
   return g(p.name,seancesDe(p))+'<optgroup label="Sans programme">'+o('!aucun','Repos')+o('!pilates','Pilates reformer, 60 min')+o('!cardio','Cardio libre, 45 min')+'</optgroup>'+autres.map(x=>g(x.name,seancesDe(x))).join('')}
-async function chargerCharges(s){if(!s||charges[s.id])return;charges[s.id]={};try{const r=await fetch('/api/suggestions/'+encodeURIComponent(s.id));if(r.ok){charges[s.id]=await r.json();if(Object.keys(charges[s.id]).length)renderSemaine()}}catch(e){delete charges[s.id]}}
-$('#sProg').onchange=e=>{apercu=e.target.value;e.target.blur();ouvert=-1;renderSemaine()};
-$('#sSuivre').onclick=()=>{const p=allPrograms.find(x=>x.id===$('#sProg').value);if(p){apercu='';ouvert=dow(today());suivre(p)}};
+async function chargerCharges(l){l=l.filter(s=>!charges[s.id]);if(!l.length)return;l.forEach(s=>charges[s.id]={});
+  await Promise.all(l.map(async s=>{try{const r=await fetch('/api/suggestions/'+encodeURIComponent(s.id));if(r.ok)charges[s.id]=await r.json()}catch(e){delete charges[s.id]}}));if(l.some(s=>charges[s.id]&&Object.keys(charges[s.id]).length))renderSemaine()}
+$('#sProg').onchange=e=>{apercu=e.target.value;e.target.blur();renderSemaine();allerJour(ouvert)};
+$('#sSuivre').onclick=()=>{const p=allPrograms.find(x=>x.id===$('#sProg').value);if(p){apercu='';suivre(p);$('#sProgBox').open=false;allerJour(dow(today()));$('#page-semaine').scrollIntoView({block:'start'})}};
 $('#sJours').addEventListener('click',e=>{const b=e.target.closest('[data-start]');
-  if(b){const s=toutesSeances().find(x=>x.id===b.closest('details').dataset.sid);if(s)window.startPlannedSession(s.pid,s.id,b.dataset.start);return}
-  const m=e.target.closest('summary');if(m){e.preventDefault();const d=+m.parentElement.dataset.d;ouvert=ouvert===d?-1:d;renderSemaine()}});
+  if(b){const s=toutesSeances().find(x=>x.id===b.closest('article').dataset.sid);if(s)window.startPlannedSession(s.pid,s.id,b.dataset.start);return}
+  if(e.target.closest('[data-activite]')){cur=today();renderAll();showTab('jour');ouvrir('#cardAct')}});
 $('#sJours').addEventListener('change',e=>{const d=e.target.dataset.chg;if(d===undefined)return;const v=e.target.value,old=copyJ(S.profil.planning);e.target.blur();
   S.profil.planning[d]=v[0]==='!'?{sport:v.slice(1),duree:v==='!cardio'?45:60,intens:'modere',sid:''}:prevueDe(toutesSeances().find(x=>x.id===v));
   apresPlanning();toast('Séance changée',()=>{S.profil.planning=old;apresPlanning()})});
@@ -1035,6 +1052,15 @@ function renderGuide(){
 $('#gProfil').onclick=()=>window.showPage('profil');
 $$('[data-go]').forEach(b=>b.onclick=()=>window.showPage(b.dataset.go));
 
+/* ========== Balayage du doigt ========== */
+/* Change de jour en glissant. Ignoré dans une zone qui défile déjà ou un champ. */
+function balayer(el,bouger){let x=0,y=0,ok=false;
+  el.addEventListener('touchstart',e=>{ok=e.touches.length===1&&!e.target.closest('input,textarea,select,.gliss,.daychips,.recent');x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return;
+    const s=dx<0?1:-1;if(bouger(s)&&!calme.matches)el.animate([{transform:`translateX(${s*60}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})},{passive:true})}
+balayer($('#menuBox'),s=>{const M=S.menus,n=menuDay+s;if(!M||n<0||n>=M.jours.length)return false;menuDay=n;renderMenus();$('#menuBox [data-day][aria-pressed=true]').scrollIntoView({inline:'center',block:'nearest'});return true});
+balayer($('#page-jour'),s=>{if(s>0&&cur>=today())return false;$(s>0?'#dNext':'#dPrev').click();return true});
+
 /* ========== Navigation ========== */
 function showTab(t){window.showPage(t)}
 $('#goWorkout').onclick=()=>window.showPage('semaine');
@@ -1062,5 +1088,5 @@ window.addEventListener('online',()=>refresh());
 
 window.Atlas={refresh,get pret(){return ready},get aRegler(){return aRegler},dejaRegle:()=>hasProfil(),regler,resume:resumeSemaine,
   retour(){if(window.Accueil?.retour())return true;if(openSh){closeSheet();return true}if(curTab!=='jour'){window.showPage('jour');return true}return false},
-  renderSemaine(){renderSemaine();renderToday()},onPage(p){curTab=p;if(p==='profil')chargerIA();closeSheet(true);$('#menuErr').textContent='';if(p==='suivi')renderSuivi();if(p==='guide')renderGuide();if(p==='semaine'){for(const x in charges)delete charges[x];apercu='';renderSemaine()}}};
+  renderSemaine(){renderSemaine();renderToday()},onPage(p){curTab=p;if(p==='profil')chargerIA();closeSheet(true);$('#menuErr').textContent='';if(p==='suivi')renderSuivi();if(p==='guide')renderGuide();if(p==='semaine'){for(const x in charges)delete charges[x];apercu='';ouvert=dow(today());renderSemaine();allerJour(ouvert)}}};
 })();

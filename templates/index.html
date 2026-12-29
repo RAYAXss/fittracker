@@ -110,7 +110,7 @@
         </div>
       </div>
       <div id="workout-setup" class="workout-setup">
-        <h3>Choisir une séance</h3>
+        <h3>Choisis une séance</h3>
         <div class="program-session-picker">
           <div class="form-group">
             <label>Programme</label>
@@ -129,15 +129,17 @@
             <input type="date" id="workout-date-input" class="select-input">
           </div>
         </div>
-        <button class="btn-primary" onclick="startWorkout()">🚀 Commencer</button>
+        <button class="btn-primary" onclick="startWorkout()">Commencer</button>
       </div>
       <div id="workout-active" class="hidden">
         <div class="workout-info-bar">
           <span id="workout-session-name"></span>
-          <span class="workout-timer" id="workout-timer">⏱ 00:00</span>
-          <button class="btn-danger" onclick="finishWorkout()">✅ Terminer & Sauvegarder</button>
+          <span class="workout-timer" id="workout-timer" aria-label="Durée">00:00</span>
         </div>
-        <div id="workout-exercises-list" class="exercises-list"></div>
+        <div class="wpas"><span id="workout-pas" aria-live="polite"></span><div class="wbarres" id="workout-barres" aria-hidden="true"></div></div>
+        <div id="workout-exercises-list" class="gliss" tabindex="0" aria-label="Exercices, à faire glisser"></div>
+        <div class="wnav"><button class="btn-secondary" id="workout-prec" onclick="allerExercice(-1)">Précédent</button><button class="btn-primary" id="workout-suiv" onclick="allerExercice(1)">Exercice suivant</button></div>
+        <button class="wfin" id="workout-fin" onclick="finishWorkout()">Terminer maintenant</button>
       </div>
     </section>
 

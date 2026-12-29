@@ -57,7 +57,7 @@ function showPage(page) {
 
   document.querySelectorAll('.topbar-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   const subnav = document.getElementById('subnav');
-  subnav.classList.toggle('hidden', !isSport);
+  subnav.classList.toggle('hidden', !isSport || (page === 'workout' && !!window.seanceEnCours()));
   subnav.querySelectorAll('button').forEach(b => { b.classList.toggle('active', b.dataset.page === rub); b.onclick = () => showPage(b.dataset.page); });
   const sub2 = document.getElementById('subnav2'), pages = isSport ? Object.entries(SPORT[rub]).filter(([, t]) => t) : [];
   sub2.classList.toggle('hidden', !pages.length);
@@ -338,11 +338,18 @@ function loadWorkoutSessions() {
   );
 }
 
+// Séance commencée et pas encore terminée, sinon null
+window.seanceEnCours = () =>
+  document.getElementById('workout-active').classList.contains('hidden') ? null : currentWorkoutData;
+
 // Lance une séance du programme de la semaine
 function startPlannedSession(pid, sid, date) {
   showPage('workout');
-  if (!document.getElementById('workout-active').classList.contains('hidden'))
-    return toast('Termine d\'abord la séance en cours', 'error');
+  const cours = window.seanceEnCours();
+  if (cours) {
+    if (cours.session_id !== sid || cours.log_date !== date) toast('Termine d\'abord la séance en cours', 'error');
+    return;
+  }
   document.getElementById('workout-program-select').value = pid;
   loadWorkoutSessions();
   document.getElementById('workout-session-select').value = sid;
@@ -353,59 +360,121 @@ function startPlannedSession(pid, sid, date) {
 function startWorkout() {
   const pid = v('workout-program-select');
   const sid = v('workout-session-select');
-  if (!sid) return toast('Choisissez une séance','error');
+  if (!sid) return toast('Choisis une séance','error');
 
   const prog    = allPrograms.find(p => p.id === pid);
   const session = prog?.sessions.find(s => s.id === sid);
   if (!session) return toast('Séance introuvable','error');
 
   currentWorkoutData = { session_id: sid, program_id: pid, log_date: v('workout-date-input') };
-  document.getElementById('workout-session-name').textContent = `${prog?.name} — ${session.name}`;
+  document.getElementById('workout-session-name').textContent = session.name;
   document.getElementById('workout-setup').classList.add('hidden');
   document.getElementById('workout-active').classList.remove('hidden');
 
   renderWorkoutExercises(session);
   loadSuggestions(sid);
+  document.querySelector('.main-content').scrollTo(0, 0);
+  exerciceVu = 0; majExercice();
+  document.getElementById('subnav').classList.add('hidden');   // toute la place pour la séance
 
   workoutStartTime = Date.now();
   workoutTimerInterval = setInterval(() => {
     const e = Math.floor((Date.now()-workoutStartTime)/1000);
     document.getElementById('workout-timer').textContent =
-      `⏱ ${String(Math.floor(e/60)).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`;
+      `${String(Math.floor(e/60)).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`;
   }, 1000);
+}
+
+// ── Un exercice par écran, à faire glisser ─────────────────────
+
+let exerciceVu = 0;
+const fichesExercices = () => [...document.querySelectorAll('#workout-exercises-list .exercise-workout-card')];
+
+function majExercice() {
+  const f = fichesExercices(), n = f.length, dernier = exerciceVu >= n - 1;
+  document.getElementById('workout-pas').textContent = n ? `Exercice ${exerciceVu + 1} sur ${n}` : 'Séance sans exercice';
+  document.getElementById('workout-barres').innerHTML = f.map((c, i) => {
+    const s = [...c.querySelectorAll('.set-done-btn')], faits = s.filter(b => b.classList.contains('done')).length;
+    return `<i class="${i === exerciceVu ? 'vu' : ''}"><b style="width:${s.length ? faits / s.length * 100 : 0}%"></b></i>`;
+  }).join('');
+  document.getElementById('workout-prec').disabled = exerciceVu === 0;
+  document.getElementById('workout-suiv').textContent = dernier ? 'Terminer la séance' : 'Exercice suivant';
+  document.getElementById('workout-fin').classList.toggle('hidden', dernier);
+}
+
+function allerExercice(pas) {
+  const f = fichesExercices(), i = exerciceVu + pas;
+  if (i >= f.length) return finishWorkout();
+  if (i < 0) return;
+  exerciceVu = i;
+  const doux = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  document.getElementById('workout-exercises-list').scrollTo({ left: f[i].offsetLeft - f[0].offsetLeft, behavior: doux ? 'smooth' : 'instant' });
+  majExercice();
+}
+
+let glisseT;
+document.getElementById('workout-exercises-list').addEventListener('scroll', e => {
+  clearTimeout(glisseT);
+  glisseT = setTimeout(() => {
+    const p = e.target, f = fichesExercices();
+    if (!f.length || p.scrollWidth - p.clientWidth < 4) return;
+    const ecarts = f.map(c => Math.abs(c.offsetLeft - f[0].offsetLeft - p.scrollLeft));
+    // En bout de course, sur grand écran, plusieurs fiches sont visibles : on garde celle choisie
+    if (p.scrollLeft >= p.scrollWidth - p.clientWidth - 4 && f[exerciceVu].offsetLeft - f[0].offsetLeft >= p.scrollLeft - 4) return;
+    exerciceVu = ecarts.indexOf(Math.min(...ecarts)); majExercice();
+  }, 90);
+}, { passive: true });
+
+// ✓ valide la série : les cases vides prennent l'objectif, puis on passe à l'exercice suivant quand tout est fait
+function validerSerie(btn) {
+  const ligne = btn.closest('tr'), carte = btn.closest('.exercise-workout-card'), fait = btn.classList.toggle('done');
+  btn.setAttribute('aria-pressed', fait);
+  if (fait) {
+    const reps = ligne.querySelector('.reps-input'), kg = ligne.querySelector('.weight-input');
+    if (!reps.value && carte.dataset.vise) reps.value = carte.dataset.vise;
+    if (kg && !kg.value) {
+      const avant = [...carte.querySelectorAll('.weight-input')].slice(0, ligne.dataset.set - 1).reverse().find(x => x.value);
+      kg.value = avant ? avant.value : carte.dataset.kg || '';
+    }
+    if (!reps.value) reps.focus();
+    else if (!carte.querySelector('.set-done-btn:not(.done)') && carte === fichesExercices()[exerciceVu] && exerciceVu < fichesExercices().length - 1)
+      setTimeout(() => { if (carte === fichesExercices()[exerciceVu]) allerExercice(1); }, 500);
+  }
+  majExercice();
 }
 
 function renderWorkoutExercises(session) {
   const list = document.getElementById('workout-exercises-list');
   list.innerHTML = session.exercises.map(ex => {
     const isCali = ex.category === 'calisthenics', isTime = ex.category === 'cardio';
+    const unite = /\d\s*s\b/.test(ex.target_reps || '') ? 'Secondes' : 'Reps';
     const rows = Array.from({length: ex.sets}, (_,i) => `
       <tr data-set="${i+1}" data-exid="${ex.exercise_id}">
         <td style="color:var(--text-muted);font-weight:600">${i+1}</td>
         ${isCali ? `
           <td colspan="2"><input class="figure-input" type="text" placeholder="Ex: Muscle Up, L-Sit 20s, Front Lever 5s..."></td>
-          <td><input class="set-input reps-input" type="number" placeholder="Reps" min="0"></td>
+          <td><input class="set-input reps-input" type="number" inputmode="numeric" placeholder="${unite === 'Reps' ? 'reps' : 's'}" aria-label="${unite}, série ${i+1}" min="0"></td>
         ` : isTime ? `
           <td colspan="2"><input class="set-input reps-input" type="number" placeholder="min" min="0" aria-label="Minutes"></td>
         ` : `
-          <td><input class="set-input weight-input" type="number" placeholder="kg" min="0" step="0.5"></td>
-          <td><input class="set-input reps-input" type="number" placeholder="Reps" min="0"></td>
+          <td><input class="set-input weight-input" type="number" inputmode="decimal" placeholder="kg" aria-label="Poids en kilos, série ${i+1}" min="0" step="0.5"></td>
+          <td><input class="set-input reps-input" type="number" inputmode="numeric" placeholder="${unite === 'Reps' ? 'reps' : 's'}" aria-label="${unite}, série ${i+1}" min="0"></td>
         `}
-        <td><button class="set-done-btn" onclick="this.classList.toggle('done')">✓</button></td>
+        <td><button class="set-done-btn" aria-label="Valider la série ${i+1}" aria-pressed="false" onclick="validerSerie(this)">✓</button></td>
       </tr>`).join('');
 
     return `
-      <div class="exercise-workout-card">
+      <div class="exercise-workout-card" data-vise="${(/\d+/.exec(ex.target_reps||'')||[''])[0]}">
         <div class="exercise-workout-header ex-tooltip-wrap" data-exid="${ex.exercise_id}" style="cursor:default">
-          <h4>${ex.exercise_name}${isCali?'<span class="callisthenics-badge">🌟 Calisthenics</span>':''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">ℹ</span></h4>
+          <h4>${ex.exercise_name}</h4>
           <span class="target-reps">${isTime ? ex.target_reps : `${ex.sets} × ${ex.target_reps||'?'}`}</span>
         </div>
         <div class="load-hint hidden" data-hint="${ex.exercise_id}"></div>
         <table class="sets-table">
           <thead><tr>
-            <th>Set</th>
-            ${isTime?'<th colspan="2">Minutes faites</th>':(isCali?'<th colspan="2">Figure / Description</th>':'<th>Poids (kg)</th>')+'<th>Reps</th>'}
-            <th>✓</th>
+            <th>Série</th>
+            ${isTime?'<th colspan="2">Minutes faites</th>':(isCali?'<th colspan="2">Figure / Description</th>':'<th>Poids (kg)</th>')+`<th>${unite}</th>`}
+            <th>Fait</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
@@ -427,6 +496,7 @@ async function loadSuggestions(sid) {
     const s = sug[el.dataset.hint];
     if (!s) return;
     el.classList.remove('hidden');
+    el.closest('.exercise-workout-card').dataset.kg = s.poids;
     el.innerHTML = `<div><strong>${s.poids.toLocaleString('fr-FR')} kg conseillés</strong><span>${s.texte}</span></div><button class="btn-secondary btn-sm">Remplir</button>`;
     el.querySelector('button').onclick = () =>
       el.parentElement.querySelectorAll('.weight-input').forEach(i => { if (!i.value) i.value = s.poids; });
@@ -447,7 +517,7 @@ async function finishWorkout() {
     }
   });
 
-  if (!sets.length && !confirm('Aucun set rempli. Sauvegarder quand même ?')) return;
+  if (!sets.length && !confirm('Aucune série notée. Enregistrer la séance quand même ?')) return;
   clearInterval(workoutTimerInterval);
 
   // Sous 5 min, la séance a été saisie après coup : le serveur estime sa durée
@@ -457,7 +527,7 @@ async function finishWorkout() {
 
   document.getElementById('workout-active').classList.add('hidden');
   document.getElementById('workout-setup').classList.remove('hidden');
-  document.getElementById('workout-timer').textContent = '⏱ 00:00';
+  document.getElementById('workout-timer').textContent = '00:00';
   document.getElementById('workout-exercises-list').innerHTML = '';
 
   await window.Atlas?.refresh();
